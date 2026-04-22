@@ -15,7 +15,9 @@
     "dev": "ts-node src/index.ts",
     "bootstrap": "ts-node scripts/bootstrap-kb.ts",
     "test:quick": "ts-node test-quick-validation.ts",
-    "validate:weekly": "ts-node scripts/weekly-validation.ts"
+    "validate:weekly": "ts-node scripts/weekly-validation.ts",
+    "bench:week2": "jest tests/benchmarks/Week2Integration.bench.ts --verbose",
+    "bench:all": "jest tests/benchmarks/ --verbose"
   },
   "keywords": [
     "ui-classification",

@@ -135,6 +135,30 @@ export class CVLEncoder {
       }
     }
 
+    // Context-aware fallback: Use container type when keywords fail
+    const containerType = sceneGraph.structure.containerType;
+    const tag = sceneGraph.structure.tagName.toLowerCase();
+
+    // Navigation context: links/buttons in nav containers
+    if (containerType === 'nav' && (tag === 'a' || tag === 'button')) {
+      return 'T.NAV';
+    }
+
+    // Header context: links/buttons in header containers
+    if (containerType === 'header' && (tag === 'a' || tag === 'button')) {
+      return 'T.HDR';
+    }
+
+    // Footer context: links in footer containers
+    if (containerType === 'footer' && tag === 'a') {
+      return 'T.FTR';
+    }
+
+    // Form context: buttons in form containers
+    if (containerType === 'form' && tag === 'button') {
+      return 'T.SUB';
+    }
+
     return null;
   }
 

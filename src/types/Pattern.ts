@@ -15,6 +15,7 @@ export interface Pattern {
   learnedFrom: 'bootstrap' | 'claude' | 'user';
   timestamp: number;
   usageCount: number;
+  confirmations?: number;         // Number of times pattern confirmed
   metadata?: {
     url?: string;
     context?: string;

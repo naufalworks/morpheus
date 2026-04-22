@@ -9,11 +9,31 @@
 import type { SceneGraph, Geometry, Appearance, Content, Structure, Behavior, Framework } from '../types/SceneGraph';
 
 export class SceneGraphGenerator {
+  // Static keyword sets for fast lookups
+  private static readonly FOOTER_KEYWORDS = new Set(['footer', 'ftr']);
+  private static readonly HEADER_KEYWORDS = new Set(['header', 'hdr', 'masthead']);
+  private static readonly NAV_KEYWORDS = new Set(['nav', 'menu', 'navigation']);
+  private static readonly FORM_KEYWORDS = new Set(['form']);
+  private static readonly MODAL_KEYWORDS = new Set(['modal', 'dialog']);
+  private static readonly SEMANTIC_TAGS = new Set(['footer', 'header', 'nav', 'form', 'dialog']);
+
+  // Cache for container type lookups
+  private containerCache = new WeakMap<Element, string | undefined>();
+
+  // Cache for complete scene graphs
+  private sceneGraphCache = new WeakMap<Element, SceneGraph>();
+
   /**
    * Generate scene graph from DOM element
    */
   generate(element: Element): SceneGraph {
-    return {
+    // Check cache first
+    if (this.sceneGraphCache.has(element)) {
+      return this.sceneGraphCache.get(element)!;
+    }
+
+    // Generate scene graph
+    const sceneGraph = {
       geometry: this.extractGeometry(element),
       appearance: this.extractAppearance(element),
       content: this.extractContent(element),
@@ -21,6 +41,18 @@ export class SceneGraphGenerator {
       behavior: this.extractBehavior(element),
       framework: this.detectFramework(element)
     };
+
+    // Cache result
+    this.sceneGraphCache.set(element, sceneGraph);
+
+    return sceneGraph;
+  }
+
+  /**
+   * Clear the scene graph cache (useful for testing)
+   */
+  clearCache(): void {
+    this.sceneGraphCache = new WeakMap<Element, SceneGraph>();
   }
 
   /**
@@ -120,25 +152,36 @@ export class SceneGraphGenerator {
   }
 
   /**
-   * Detect semantic container type
+   * Detect semantic container type (optimized)
    */
   private detectContainerType(element: Element, parentChain: string[]): string | undefined {
+    // Check cache first
+    const cached = this.containerCache.get(element);
+    if (cached !== undefined) {
+      return cached;
+    }
+
     // Check element itself
     const tag = element.tagName.toLowerCase();
-    if (['footer', 'header', 'nav', 'form', 'dialog'].includes(tag)) {
+    if (SceneGraphGenerator.SEMANTIC_TAGS.has(tag)) {
+      this.containerCache.set(element, tag);
       return tag;
     }
 
     // Check role attribute on element
     const role = element.getAttribute('role');
-    if (role === 'navigation') return 'nav';
-    if (role === 'banner') return 'header';
-    if (role === 'contentinfo') return 'footer';
-    if (role === 'dialog') return 'modal';
+    if (role) {
+      const roleMapping = this.mapRoleToContainer(role);
+      if (roleMapping) {
+        this.containerCache.set(element, roleMapping);
+        return roleMapping;
+      }
+    }
 
-    // Check parent chain for semantic containers
+    // Early exit: Check parent chain for semantic tags first (fastest)
     for (const parentTag of parentChain) {
-      if (['footer', 'header', 'nav', 'form', 'dialog'].includes(parentTag)) {
+      if (SceneGraphGenerator.SEMANTIC_TAGS.has(parentTag)) {
+        this.containerCache.set(element, parentTag);
         return parentTag;
       }
     }
@@ -149,27 +192,70 @@ export class SceneGraphGenerator {
     while (current && level < 10) {
       // Check role attribute on parent
       const parentRole = current.getAttribute('role');
-      if (parentRole === 'navigation') return 'nav';
-      if (parentRole === 'banner') return 'header';
-      if (parentRole === 'contentinfo') return 'footer';
-      if (parentRole === 'dialog') return 'modal';
+      if (parentRole) {
+        const roleMapping = this.mapRoleToContainer(parentRole);
+        if (roleMapping) {
+          this.containerCache.set(element, roleMapping);
+          return roleMapping;
+        }
+      }
 
-      // Check classes and IDs
-      const classes = Array.from(current.classList).join(' ').toLowerCase();
-      const id = (current.id || '').toLowerCase();
-      const combined = classes + ' ' + id;
-
-      if (combined.includes('footer') || combined.includes('ftr')) return 'footer';
-      if (combined.includes('header') || combined.includes('hdr')) return 'header';
-      if (combined.includes('nav') || combined.includes('menu')) return 'nav';
-      if (combined.includes('form')) return 'form';
-      if (combined.includes('modal') || combined.includes('dialog')) return 'modal';
+      // Check classes and IDs with optimized keyword matching
+      const containerType = this.checkClassesAndIds(current);
+      if (containerType) {
+        this.containerCache.set(element, containerType);
+        return containerType;
+      }
 
       current = current.parentElement;
       level++;
     }
 
+    this.containerCache.set(element, undefined);
     return undefined;
+  }
+
+  /**
+   * Map ARIA role to container type
+   */
+  private mapRoleToContainer(role: string): string | undefined {
+    switch (role) {
+      case 'navigation': return 'nav';
+      case 'banner': return 'header';
+      case 'contentinfo': return 'footer';
+      case 'dialog': return 'modal';
+      default: return undefined;
+    }
+  }
+
+  /**
+   * Check element classes and IDs for container keywords
+   */
+  private checkClassesAndIds(element: Element): string | undefined {
+    const classes = Array.from(element.classList).join(' ').toLowerCase();
+    const id = (element.id || '').toLowerCase();
+    const combined = classes + ' ' + id;
+
+    // Use Set-based keyword matching for better performance
+    if (this.hasKeyword(combined, SceneGraphGenerator.FOOTER_KEYWORDS)) return 'footer';
+    if (this.hasKeyword(combined, SceneGraphGenerator.HEADER_KEYWORDS)) return 'header';
+    if (this.hasKeyword(combined, SceneGraphGenerator.NAV_KEYWORDS)) return 'nav';
+    if (this.hasKeyword(combined, SceneGraphGenerator.FORM_KEYWORDS)) return 'form';
+    if (this.hasKeyword(combined, SceneGraphGenerator.MODAL_KEYWORDS)) return 'modal';
+
+    return undefined;
+  }
+
+  /**
+   * Check if string contains any keyword from set
+   */
+  private hasKeyword(str: string, keywords: Set<string>): boolean {
+    for (const keyword of keywords) {
+      if (str.includes(keyword)) {
+        return true;
+      }
+    }
+    return false;
   }
 
   /**

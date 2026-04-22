@@ -1,0 +1,195 @@
+{
+  "version": "1.0",
+  "lastUpdated": 1776848437337,
+  "patterns": [
+    {
+      "id": "pattern_1776848436337_7xlm52l2o",
+      "cvl": "E.BTN T.LOG",
+      "label": "login_button",
+      "confidence": 0.95,
+      "sceneGraph": {
+        "geometry": {
+          "width": 100,
+          "height": 40,
+          "aspectRatio": 2.5,
+          "borderRadius": 8,
+          "x": 0,
+          "y": 0
+        },
+        "appearance": {
+          "backgroundColor": "rgb(30, 144, 255)",
+          "color": "rgb(255, 255, 255)",
+          "border": "none",
+          "boxShadow": "none",
+          "opacity": 1
+        },
+        "content": {
+          "text": "Login",
+          "textLength": 5,
+          "fontSize": 14,
+          "fontWeight": "600",
+          "hasIcon": false
+        },
+        "structure": {
+          "tagName": "button",
+          "classes": [
+            "btn",
+            "btn-primary"
+          ],
+          "role": "button",
+          "parent": "form",
+          "siblings": 3,
+          "depth": 5
+        },
+        "behavior": {
+          "clickable": true,
+          "hoverable": true,
+          "focusable": true,
+          "eventListeners": [
+            "click"
+          ],
+          "disabled": false
+        },
+        "framework": {
+          "name": "react",
+          "component": "LoginButton",
+          "version": "18.2.0"
+        }
+      },
+      "domain": "unknown",
+      "framework": "react",
+      "learnedFrom": "claude",
+      "timestamp": 1776848436337,
+      "usageCount": 2,
+      "metadata": {
+        "validated": true
+      }
+    },
+    {
+      "id": "pattern_1776848436337_v3q0sah2a",
+      "cvl": "E.BTN T.SUB",
+      "label": "submit_button",
+      "confidence": 0.9,
+      "sceneGraph": {
+        "geometry": {
+          "width": 100,
+          "height": 40,
+          "aspectRatio": 2.5,
+          "borderRadius": 8,
+          "x": 0,
+          "y": 0
+        },
+        "appearance": {
+          "backgroundColor": "rgb(30, 144, 255)",
+          "color": "rgb(255, 255, 255)",
+          "border": "none",
+          "boxShadow": "none",
+          "opacity": 1
+        },
+        "content": {
+          "text": "Login",
+          "textLength": 5,
+          "fontSize": 14,
+          "fontWeight": "600",
+          "hasIcon": false
+        },
+        "structure": {
+          "tagName": "button",
+          "classes": [
+            "btn",
+            "btn-primary"
+          ],
+          "role": "button",
+          "parent": "form",
+          "siblings": 3,
+          "depth": 5
+        },
+        "behavior": {
+          "clickable": true,
+          "hoverable": true,
+          "focusable": true,
+          "eventListeners": [
+            "click"
+          ],
+          "disabled": false
+        },
+        "framework": {
+          "name": "react",
+          "component": "LoginButton",
+          "version": "18.2.0"
+        }
+      },
+      "domain": "unknown",
+      "framework": "react",
+      "learnedFrom": "claude",
+      "timestamp": 1776848436337,
+      "usageCount": 1,
+      "metadata": {
+        "validated": true
+      }
+    },
+    {
+      "id": "pattern_1776848436337_tvz30rtif",
+      "cvl": "E.BTN T.CAN",
+      "label": "cancel_button",
+      "confidence": 0.88,
+      "sceneGraph": {
+        "geometry": {
+          "width": 100,
+          "height": 40,
+          "aspectRatio": 2.5,
+          "borderRadius": 8,
+          "x": 0,
+          "y": 0
+        },
+        "appearance": {
+          "backgroundColor": "rgb(30, 144, 255)",
+          "color": "rgb(255, 255, 255)",
+          "border": "none",
+          "boxShadow": "none",
+          "opacity": 1
+        },
+        "content": {
+          "text": "Login",
+          "textLength": 5,
+          "fontSize": 14,
+          "fontWeight": "600",
+          "hasIcon": false
+        },
+        "structure": {
+          "tagName": "button",
+          "classes": [
+            "btn",
+            "btn-primary"
+          ],
+          "role": "button",
+          "parent": "form",
+          "siblings": 3,
+          "depth": 5
+        },
+        "behavior": {
+          "clickable": true,
+          "hoverable": true,
+          "focusable": true,
+          "eventListeners": [
+            "click"
+          ],
+          "disabled": false
+        },
+        "framework": {
+          "name": "react",
+          "component": "LoginButton",
+          "version": "18.2.0"
+        }
+      },
+      "domain": "unknown",
+      "framework": "react",
+      "learnedFrom": "claude",
+      "timestamp": 1776848436337,
+      "usageCount": 0,
+      "metadata": {
+        "validated": true
+      }
+    }
+  ]
+}

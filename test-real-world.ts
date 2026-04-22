@@ -349,7 +349,8 @@ class RealWorldTester {
       const sceneGraph = sceneGraphData as SceneGraph;
 
       // Encode to CVL
-      const cvl = this.cvlEncoder.encode(sceneGraph);
+      const cvlSequence = this.cvlEncoder.encode(sceneGraph);
+      const cvl = cvlSequence.raw;
 
       // Classify with continuous learner
       const result = await this.learner.classify(sceneGraph, cvl);
@@ -358,7 +359,7 @@ class RealWorldTester {
         selector: `element-${index}`,
         tagName,
         text: text.substring(0, 50), // Truncate long text
-        cvl,
+        cvl: cvl,
         label: result.label,
         confidence: result.confidence,
         source: result.source,

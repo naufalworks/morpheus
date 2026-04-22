@@ -48,6 +48,8 @@ export interface ContinuousLearnerConfig {
   confidenceEstimator?: ConfidenceEstimator;
   autoLearn?: boolean;
   minConfidenceToLearn?: number;
+  minConfidenceToStore?: number;
+  requireConfirmations?: number;
 }
 
 export class ContinuousLearner {
@@ -56,6 +58,8 @@ export class ContinuousLearner {
   private estimator: ConfidenceEstimator;
   private autoLearn: boolean;
   private minConfidenceToLearn: number;
+  private minConfidenceToStore: number;
+  private requireConfirmations: number;
 
   // Metrics
   private totalClassifications: number = 0;
@@ -70,6 +74,8 @@ export class ContinuousLearner {
     this.estimator = config.confidenceEstimator || new ConfidenceEstimator();
     this.autoLearn = config.autoLearn !== false; // Default true
     this.minConfidenceToLearn = config.minConfidenceToLearn || 0.80;
+    this.minConfidenceToStore = config.minConfidenceToStore || 0.90;
+    this.requireConfirmations = config.requireConfirmations || 2;
   }
 
   /**
@@ -100,6 +106,12 @@ export class ContinuousLearner {
         // Increment usage count
         this.kb.incrementUsage(estimate.bestMatch.pattern.id);
 
+        // Increment confirmations for exact matches
+        if (estimate.bestMatch.matchType === 'exact') {
+          const pattern = estimate.bestMatch.pattern;
+          pattern.confirmations = (pattern.confirmations || 1) + 1;
+        }
+
         return {
           label: estimate.bestMatch.pattern.label,
           confidence: estimate.confidence,
@@ -117,7 +129,7 @@ export class ContinuousLearner {
 
       // 4. Learn pattern if confidence is high enough
       let learned = false;
-      if (this.autoLearn && claudeResult.confidence >= this.minConfidenceToLearn) {
+      if (this.autoLearn && this.shouldLearnPattern(cvl, claudeResult.label, claudeResult.confidence, sceneGraph)) {
         this.kb.learn(
           cvl,
           claudeResult.label,
@@ -222,5 +234,62 @@ export class ContinuousLearner {
    */
   setMinConfidenceToLearn(confidence: number) {
     this.minConfidenceToLearn = Math.max(0, Math.min(1, confidence));
+  }
+
+  /**
+   * Validate if pattern should be learned and stored
+   *
+   * Applies quality checks:
+   * 1. Confidence must be >= minConfidenceToStore (0.90)
+   * 2. Check for existing patterns and handle confirmations
+   * 3. Validate CVL quality (min 3 tokens, must have element type)
+   * 4. Handle conflicting patterns (require 0.95+ confidence)
+   *
+   * @param cvl - CVL token sequence
+   * @param label - Classification label
+   * @param confidence - Confidence score from Claude
+   * @param sceneGraph - Scene graph data
+   * @returns true if pattern should be stored, false otherwise
+   */
+  private shouldLearnPattern(
+    cvl: string,
+    label: string,
+    confidence: number,
+    sceneGraph: SceneGraph
+  ): boolean {
+    // Rule 1: Confidence must be >= minConfidenceToStore
+    if (confidence < this.minConfidenceToStore) {
+      return false;
+    }
+
+    // Rule 2: Check if pattern already exists
+    const existing = this.kb.findMatches(cvl, {});
+    if (existing.length > 0) {
+      const match = existing[0];
+
+      // If exact match with same label, increment confirmation count
+      if (match.pattern.cvl === cvl && match.pattern.label === label) {
+        match.pattern.confirmations = (match.pattern.confirmations || 1) + 1;
+        return false; // Don't create duplicate, just increment
+      }
+
+      // If exact match with different label, require very high confidence
+      if (match.pattern.cvl === cvl && match.pattern.label !== label) {
+        return confidence >= 0.95; // Conflict resolution
+      }
+    }
+
+    // Rule 3: Validate CVL quality
+    const tokens = cvl.split(' ').filter(t => t);
+    if (tokens.length < 3) {
+      return false; // Too few tokens, not distinctive
+    }
+
+    // Rule 4: Require element type token (E.*)
+    if (!tokens.some(t => t.startsWith('E.'))) {
+      return false; // Must have element type
+    }
+
+    return true;
   }
 }
