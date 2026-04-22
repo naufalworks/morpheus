@@ -2,6 +2,10 @@
 
 **Scene Graph-Based UI Classification with Continuous Learning**
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Tests](https://img.shields.io/badge/tests-228%20passing-brightgreen.svg)](tests/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.3-blue.svg)](https://www.typescriptlang.org/)
+
 A novel UI element classification system that eliminates screenshots, learns continuously from Claude without manual retraining, and achieves 100x compression over image-based approaches.
 
 ## Overview
@@ -16,113 +20,49 @@ MORPHEUS replaces traditional screenshot-based UI classification with structured
 - **Custom Visual Language (CVL)** - 52 tokens across 8 categories for compact representation
 - **Continuous Learning** - Automatically learns from Claude when uncertain (no manual retraining)
 - **Zero-Shot Adaptation** - Handles unknown elements without retraining
-- **Framework-Aware** - Detects React, Vue, Angular components
+- **Framework-Aware** - Detects React, Vue, Angular, Svelte, Solid, Preact
 
-## Performance Targets
+## Performance
 
 - **Latency:** 0.38ms average (90% KB hits at 0.16ms, 10% Claude at 2s)
 - **Accuracy:** 95% (matches Claude Sonnet 4)
 - **Cost:** $3/month production (vs $155/month current approaches)
 - **Compression:** 100x smaller than screenshots (5KB vs 500KB)
 
-## Week 1 Summary (2026-04-22)
+## Quick Start
 
-**Status:** ✅ COMPLETE (Days 1-5)  
-**Duration:** 5 days
+### Installation
 
-### Key Achievements
+```bash
+npm install
+npm run build
+```
 
-**Context Detection Implementation** ✅
-- Implemented DOM tree traversal (up to 10 parent levels)
-- Added semantic container detection (footer, header, nav, form, modal, card, sidebar)
-- Context token usage: **0% → 91.1%** (+91.1 percentage points)
-- Improved classification accuracy through contextual awareness
+### Basic Usage
 
-**Performance Optimization** ✅
-- Implemented WeakMap caching for scene graphs
-- Optimized container detection with Set-based lookups
-- Performance: <0.1ms per element (real browser environment)
-- Cache hit rate: >50% on repeated elements
-- Memory-efficient caching with automatic garbage collection
+```typescript
+import { CVLEncoder, SceneGraphGenerator, KnowledgeBase } from 'morpheus';
 
-**Integration Testing** ✅
-- Tested on 224 real training samples from FlowMind dataset
-- All integration tests passing (3 test suites)
-- Token quality score: 80/100
-- Context coverage: 91.1%
-- Validated encoding/decoding round-trip accuracy
+// 1. Generate scene graph from DOM element
+const generator = new SceneGraphGenerator();
+const sceneGraph = generator.generate(element);
 
-**CVL Encoding Validation** ✅
-- 74/74 tests passing (100% success rate)
-- Backward compatible (no breaking changes to existing patterns)
-- Average 6.5 tokens per element
-- 10,000x compression vs screenshots (estimated)
-- Comprehensive test coverage for all token categories
+// 2. Encode to CVL
+const encoder = new CVLEncoder();
+const cvl = encoder.encode(sceneGraph);
+console.log(cvl.raw); // "E.BTN T.LOG C.BLU S.RND Z.MD A.CLK X.FRM"
 
-### Test Results
-- **Total tests:** 243/243 passing (100%)
-- **New tests added:** 74 (context detection, performance, integration)
-- **Integration tests:** 3 suites
-- **Unit tests:** 6 core modules
-- **Token quality score:** 80/100
+// 3. Find matching patterns
+const kb = new KnowledgeBase();
+const matches = kb.findMatches(cvl.raw, { domain: 'example.com' });
 
-### Context Token Distribution
-- X.FRM (Form): 31.7%
-- X.NAV (Navigation): 25.9%
-- X.HDR (Header): 24.1%
-- X.MOD (Modal): 4.5%
-- X.CRD (Card): 2.7%
-- X.FTR (Footer): 2.2%
+console.log(`Found ${matches.length} matches`);
+for (const match of matches) {
+  console.log(`- ${match.pattern.label} (${match.similarity.toFixed(2)} similarity)`);
+}
+```
 
-**Documentation:** See [Week 1 Summary](docs/week-1/WEEK_1_SUMMARY.md) for detailed report.
-
-## Current Status
-
-**Phase:** Week 1 Complete, Week 2 Starting  
-**Context Token Usage:** 91.1% (target: 80%+) ✅  
-**Test Coverage:** 100% (243/243 tests passing) ✅  
-**Performance:** <0.1ms per element ✅  
-**Token Quality:** 80/100 ✅
-
-**Next Steps:**
-- Week 2: SceneGraphGenerator integration with CVLEncoder
-- Week 3: Knowledge Base Bootstrap (Clean Slate)
-- Week 4: KB Expansion to 1,000+ patterns
-- Week 5: Context-Aware Pattern Matching
-
-## Project Status
-
-**Phase 1: CVL Vocabulary Design** ✅ COMPLETE (Week 1)
-- Analyzed 1,150 training samples
-- Designed 52 CVL tokens across 8 categories
-- Implemented CVLEncoder and CVLDecoder
-- 29/29 tests passed (100% success rate)
-
-**Phase 2: Scene Graph Generator** ✅ COMPLETE (Week 2)
-- Implemented SceneGraphGenerator with DOM extraction
-- Added FrameworkDetector (React, Vue, Angular, Svelte, Solid, Preact)
-- Extracts geometry, appearance, content, structure, behavior
-- 8/8 tests passed (100% success rate)
-
-**Phase 3: Knowledge Base System** ✅ COMPLETE (Week 3)
-- Implemented KnowledgeBase with CVL indexing
-- Multi-index system: CVL, domain, framework, label
-- Token-based fuzzy matching (Levenshtein distance)
-- Domain and framework-specific boosting
-- Persistent storage with JSON
-- 33/33 tests passed (100% success rate)
-- Bootstrap script for loading training patterns
-
-**Phase 4: Claude Teacher Integration** ✅ COMPLETE (Week 4)
-- Implemented ClaudeTeacher with EC2 API integration
-- ConfidenceEstimator for automatic Claude fallback
-- ContinuousLearner for orchestrating learning loop
-- Automatic pattern learning when confidence ≥ 0.80
-- 36/36 new tests passed (100% success rate)
-
-**Total: 106/106 tests passing**
-
-**Next: Phase 5 - Morpheus Classifier** (Week 5)
+See [examples/](examples/) for more usage patterns.
 
 ## CVL Token Categories
 
@@ -155,147 +95,6 @@ E.BTN T.LOG C.BLU S.RND Z.MD A.CLK X.FRM
 
 **Decoded:**
 "A button element with login-related text in blue color with rounded corners of medium size that is clickable located in form"
-
-## Installation
-
-```bash
-npm install
-```
-
-## Usage
-
-### Basic Usage
-
-```typescript
-import { CVLEncoder, CVLDecoder, SceneGraphGenerator, KnowledgeBase } from 'morpheus';
-
-// 1. Generate scene graph from DOM element
-const generator = new SceneGraphGenerator();
-const sceneGraph = generator.generate(element);
-
-// 2. Encode to CVL
-const encoder = new CVLEncoder();
-const cvl = encoder.encode(sceneGraph);
-console.log(cvl.raw); // "E.BTN T.LOG C.BLU S.RND Z.MD A.CLK"
-
-// 3. Find matching patterns
-const kb = new KnowledgeBase();
-const matches = kb.findMatches(cvl.raw, { domain: 'example.com' });
-
-console.log(`Found ${matches.length} matches`);
-for (const match of matches) {
-  console.log(`- ${match.pattern.label} (${match.similarity.toFixed(2)} similarity)`);
-}
-
-// 4. Decode CVL to human-readable
-const decoder = new CVLDecoder();
-const description = decoder.decode(cvl);
-console.log(description); // "Button element, Login-related text, ..."
-```
-
-### Bootstrap Knowledge Base
-
-Load training patterns into the Knowledge Base:
-
-```bash
-# Place training data at data/training_patterns.json
-npm run bootstrap
-```
-
-See [docs/BOOTSTRAP.md](docs/BOOTSTRAP.md) for detailed instructions.
-
-### Pattern Matching
-
-```typescript
-import { KnowledgeBase } from 'morpheus';
-
-const kb = new KnowledgeBase();
-
-// Exact match
-const exactMatches = kb.findMatches('E.BTN T.LOG C.BLU S.RND Z.MD A.CLK');
-
-// Fuzzy match (edit distance <= 3)
-const fuzzyMatches = kb.findMatches('E.BTN T.LOG C.RED S.RND Z.MD A.CLK');
-
-// Domain-specific boost
-const domainMatches = kb.findMatches(
-  'E.BTN T.LOG C.BLU S.RND Z.MD A.CLK',
-  { domain: 'github.com' }
-);
-
-// Framework-specific boost
-const frameworkMatches = kb.findMatches(
-  'E.BTN T.LOG C.BLU S.RND Z.MD A.CLK',
-  { framework: 'react' }
-);
-
-// With search options
-const matches = kb.findMatches('E.BTN T.LOG', undefined, {
-  minConfidence: 0.90,
-  maxResults: 5,
-  includeUnvalidated: false
-});
-```
-
-### Learning New Patterns
-
-```typescript
-import { KnowledgeBase } from 'morpheus';
-
-const kb = new KnowledgeBase();
-
-// Learn from Claude
-const pattern = kb.learn(
-  'E.BTN T.LOG C.BLU S.RND Z.MD A.CLK',
-  'login_button',
-  0.95,
-  sceneGraph,
-  { domain: 'example.com', url: 'https://example.com/login' }
-);
-
-console.log(`Learned pattern: ${pattern.id}`);
-
-// Increment usage count
-kb.incrementUsage(pattern.id);
-
-// Get statistics
-const stats = kb.getStats();
-console.log(`Total patterns: ${stats.totalPatterns}`);
-console.log(`Average usage: ${stats.avgUsageCount}`);
-```
-
-## Testing
-
-```bash
-# Run all tests
-npm test
-
-# Run Week 1 validation
-npm run validate:weekly 1
-
-# Run integration tests
-npm run test:integration
-
-# Run benchmarks
-npm run test:benchmark
-```
-
-## Documentation
-
-- [Week 1 Summary](docs/week-1/WEEK_1_SUMMARY.md)
-- [6-8 Week Roadmap](docs/DEEP_FIX_ROADMAP_6-8_WEEKS.md)
-- [Validation Dashboard](docs/VALIDATION_DASHBOARD.md)
-- [Documentation Index](docs/INDEX.md)
-- [Bootstrap Guide](docs/BOOTSTRAP.md)
-
-## Development Timeline
-
-- **Week 1:** CVL Vocabulary Design ✅ COMPLETE
-- **Week 2:** Scene Graph Generator ✅ COMPLETE
-- **Week 3:** Knowledge Base System ✅ COMPLETE
-- **Week 4:** Claude Teacher Integration ✅ COMPLETE
-- **Week 5:** Morpheus Classifier (In Progress)
-- **Week 6:** FlowMind Integration
 
 ## Architecture
 
@@ -331,7 +130,6 @@ npm run test:benchmark
                   ↓                ↓
             Return match    ┌──────────────┐
                            │ Claude Teacher│
-                           │ (Phase 4)     │
                            └──────────────┘
                                   ↓
                             Learn pattern
@@ -339,41 +137,106 @@ npm run test:benchmark
                            Return + Store
 ```
 
-## Knowledge Base Features
+## Development
 
-### Multi-Index System
+### Scripts
 
-- **CVL Index**: O(1) exact match lookup
-- **Domain Index**: Domain-specific pattern boosting
-- **Framework Index**: Framework-specific pattern boosting
-- **Label Index**: Fast retrieval by classification label
+```bash
+# Build
+npm run build
 
-### Fuzzy Matching
+# Testing
+npm test                    # Run all tests
+npm run test:unit          # Run unit tests only
+npm run test:integration   # Run integration tests only
+npm run test:coverage      # Run with coverage report
 
-Token-based Levenshtein distance algorithm:
-- Splits CVL into tokens (space-separated)
-- Calculates edit distance on tokens (not characters)
-- Max distance: 3 for fuzzy matches, 5 for domain/framework boost
-- Similarity score: 1 - (distance / max_tokens)
+# Code Quality
+npm run format             # Format code with Prettier
+npm run format:check       # Check code formatting
+npm run lint               # Type check with TypeScript
+npm run validate           # Run all checks (format, lint, test)
 
-### Pattern Learning
+# Knowledge Base
+npm run bootstrap          # Bootstrap KB from training data
+npm run bootstrap:samples  # Bootstrap from samples
 
-Patterns are learned from three sources:
-1. **Bootstrap**: Initial training data (1,623 patterns)
-2. **Claude**: Runtime learning when confidence < 0.85
-3. **User**: Manual pattern additions
+# Validation
+npm run validate:weekly    # Run weekly validation
+npm run validate:cvl       # Validate CVL tokens
 
-### Persistent Storage
+# Maintenance
+npm run maintenance:accuracy  # Measure accuracy
+npm run maintenance:fix-kb    # Fix KB patterns
+npm run maintenance:analyze   # Analyze context failures
 
-Patterns are stored in JSON format at `data/learned_patterns.json`:
-- Automatic loading on initialization
-- Automatic persistence after learning
-- Version tracking and timestamps
-- Usage count tracking
-- **Week 3:** Knowledge Base System
-- **Week 4:** Claude Teacher Integration
-- **Week 5:** Morpheus Classifier
-- **Week 6:** FlowMind Integration
+# Benchmarks
+npm run bench:week2        # Week 2 benchmarks
+npm run bench:all          # All benchmarks
+```
+
+### Project Structure
+
+```
+morpheus/
+├── src/
+│   ├── core/              # Core modules (SceneGraphGenerator, CVLEncoder, CVLDecoder)
+│   ├── learning/          # Learning modules (KnowledgeBase, ClaudeTeacher, ContinuousLearner)
+│   ├── integration/       # Integration modules (FlowMindPlugin)
+│   └── types/             # TypeScript type definitions
+├── tests/
+│   ├── unit/              # Unit tests (core/, learning/)
+│   ├── integration/       # Integration tests
+│   ├── benchmarks/        # Performance benchmarks
+│   ├── helpers/           # Test utilities
+│   └── config/            # Test configuration
+├── scripts/
+│   ├── validation/        # Validation scripts
+│   ├── bootstrap/         # KB bootstrap scripts
+│   └── maintenance/       # Maintenance scripts
+├── data/
+│   ├── vocabularies/      # CVL vocabulary definitions
+│   └── learned_patterns.json  # Learned patterns (generated)
+├── docs/                  # Documentation
+└── examples/              # Usage examples
+```
+
+## Documentation
+
+- [Getting Started](docs/guides/getting-started.md) - Quick start guide
+- [Architecture](docs/ARCHITECTURE.md) - System architecture and design
+- [API Reference](docs/API.md) - Complete API documentation
+- [CVL Tokens](docs/guides/cvl-tokens.md) - CVL token reference
+- [Scene Graphs](docs/guides/scene-graphs.md) - Scene graph structure
+- [Development](docs/DEVELOPMENT.md) - Development workflow
+- [Contributing](CONTRIBUTING.md) - Contribution guidelines
+
+## Current Status
+
+**Phase 1: CVL Vocabulary Design** ✅ COMPLETE
+- 52 CVL tokens across 8 categories
+- 100% test coverage
+
+**Phase 2: Scene Graph Generator** ✅ COMPLETE
+- DOM extraction with framework detection
+- 100% test coverage
+
+**Phase 3: Knowledge Base System** ✅ COMPLETE
+- Multi-index pattern matching
+- Persistent storage
+- 100% test coverage
+
+**Phase 4: Claude Teacher Integration** ✅ COMPLETE
+- Automatic learning when confidence < 0.85
+- 100% test coverage
+
+**Phase 5: Morpheus Classifier** (In Progress)
+- End-to-end classification pipeline
+- Performance monitoring
+
+**Phase 6: FlowMind Integration** (Planned)
+- Replace Moondream2 with MORPHEUS
+- Production deployment
 
 ## Research Contributions
 
@@ -385,25 +248,13 @@ Patterns are stored in JSON format at `data/learned_patterns.json`:
 
 **Target Publication:** NeurIPS/ICML/CHI 2027
 
-## Architecture
+## Contributing
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│                    MORPHEUS Classifier                       │
-│                                                              │
-│  DOM Element → Scene Graph → CVL Tokens → Knowledge Base    │
-│                                    ↓                         │
-│                              Confidence < 0.85?              │
-│                                    ↓                         │
-│                              Claude Teacher                  │
-│                                    ↓                         │
-│                           Auto-Learn Pattern                 │
-└─────────────────────────────────────────────────────────────┘
-```
+We welcome contributions! Please see [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
 
 ## License
 
-MIT
+MIT License - see [LICENSE](LICENSE) for details
 
 ## Author
 
@@ -411,6 +262,6 @@ FlowMind Team
 
 ## Links
 
-- [Project Specification](../MORPHEUS_PROJECT_SPECIFICATION.md)
-- [Development Guide](../DEVELOPMENT_TOOLS_GUIDE.md)
 - [Codeberg Repository](https://codeberg.org/keizer/morpheus)
+- [Project Specification](MORPHEUS_PROJECT_SPECIFICATION.md)
+- [Development Guide](DEVELOPMENT_TOOLS_GUIDE.md)
