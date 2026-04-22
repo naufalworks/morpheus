@@ -85,8 +85,11 @@ describe('KnowledgeBase', () => {
       expect(pattern1.id).not.toBe(pattern2.id);
     });
 
-    test('should persist patterns to storage', () => {
+    test('should persist patterns to storage', async () => {
       kb.learn('E.BTN T.LOG', 'login_button', 0.95, mockSceneGraph);
+
+      // Flush pending writes
+      await kb.flush();
 
       expect(existsSync(testStoragePath)).toBe(true);
 
@@ -288,9 +291,12 @@ describe('KnowledgeBase', () => {
       expect(updated?.usageCount).toBe(1);
     });
 
-    test('should persist usage count', () => {
+    test('should persist usage count', async () => {
       const pattern = kb.learn('E.BTN T.LOG', 'login_button', 0.95, mockSceneGraph);
       kb.incrementUsage(pattern.id);
+
+      // Flush pending writes
+      await kb.flush();
 
       // Load in new instance
       const kb2 = new KnowledgeBase(testStoragePath);

@@ -12,6 +12,7 @@
  */
 
 import { readFileSync, writeFileSync, existsSync } from 'fs';
+import { promises as fsPromises } from 'fs';
 import { join } from 'path';
 import type { Pattern, PatternMatch, KnowledgeBaseStats, SearchOptions } from '../types/Pattern';
 import type { SceneGraph, Context } from '../types/SceneGraph';
@@ -23,6 +24,8 @@ export class KnowledgeBase {
   private frameworkIndex: Map<string, Pattern[]> = new Map();
   private labelIndex: Map<string, Pattern[]> = new Map();
   private storagePath: string;
+  private persistTimer: NodeJS.Timeout | null = null;
+  private persistPromise: Promise<void> = Promise.resolve();
 
   constructor(storagePath?: string) {
     this.storagePath = storagePath || join(__dirname, '../../data/learned_patterns.json');
@@ -100,19 +103,27 @@ export class KnowledgeBase {
   }
 
   /**
-   * Find fuzzy matches using edit distance
+   * Find fuzzy matches using edit distance with early termination optimization
    */
   private findFuzzyMatches(cvl: string, options: SearchOptions): PatternMatch[] {
     const matches: PatternMatch[] = [];
     const maxDistance = 3;
+    const cvlTokens = cvl.split(' ').filter(t => t);
 
     for (const pattern of this.patterns) {
       if (!this.shouldIncludePattern(pattern, options)) continue;
 
+      const patternTokens = pattern.cvl.split(' ').filter(t => t);
+
+      // Early termination: if token count difference > maxDistance, skip
+      // This avoids expensive edit distance calculation
+      const tokenCountDiff = Math.abs(cvlTokens.length - patternTokens.length);
+      if (tokenCountDiff > maxDistance) {
+        continue;
+      }
+
       const distance = this.tokenEditDistance(cvl, pattern.cvl);
       if (distance > 0 && distance <= maxDistance) {
-        const cvlTokens = cvl.split(' ').filter(t => t);
-        const patternTokens = pattern.cvl.split(' ').filter(t => t);
         const similarity = 1 - (distance / Math.max(cvlTokens.length, patternTokens.length));
         matches.push({
           pattern,
@@ -230,7 +241,7 @@ export class KnowledgeBase {
     };
 
     this.addPattern(pattern);
-    this.persist();
+    this.persistDebounced();
 
     return pattern;
   }
@@ -250,7 +261,7 @@ export class KnowledgeBase {
     const pattern = this.patterns.find(p => p.id === patternId);
     if (pattern) {
       pattern.usageCount++;
-      this.persist();
+      this.persistDebounced();
     }
   }
 
@@ -376,7 +387,7 @@ export class KnowledgeBase {
   clear(): void {
     this.patterns = [];
     this.rebuildIndices();
-    this.persist();
+    this.persistDebounced();
   }
 
   /**
@@ -403,7 +414,7 @@ export class KnowledgeBase {
   }
 
   /**
-   * Persist patterns to storage
+   * Persist patterns to storage (synchronous - for backward compatibility)
    */
   persist(): void {
     try {
@@ -420,13 +431,67 @@ export class KnowledgeBase {
   }
 
   /**
+   * Persist patterns to storage asynchronously (non-blocking)
+   */
+  private async persistAsync(): Promise<void> {
+    try {
+      const data = {
+        version: '1.0',
+        lastUpdated: Date.now(),
+        patterns: this.patterns
+      };
+
+      await fsPromises.writeFile(
+        this.storagePath,
+        JSON.stringify(data, null, 2),
+        'utf-8'
+      );
+    } catch (error) {
+      console.error('Failed to persist knowledge base:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Persist with debouncing to avoid excessive writes
+   * Debounces writes by 1 second - multiple rapid calls result in single write
+   */
+  private persistDebounced(): void {
+    // Clear existing timer
+    if (this.persistTimer) {
+      clearTimeout(this.persistTimer);
+    }
+
+    // Schedule new write after 1 second of inactivity
+    this.persistTimer = setTimeout(() => {
+      this.persistPromise = this.persistPromise
+        .then(() => this.persistAsync())
+        .catch(error => {
+          console.error('Debounced persist failed:', error);
+        });
+    }, 1000);
+  }
+
+  /**
+   * Flush any pending writes immediately
+   */
+  async flush(): Promise<void> {
+    if (this.persistTimer) {
+      clearTimeout(this.persistTimer);
+      this.persistTimer = null;
+    }
+    await this.persistPromise;
+    await this.persistAsync();
+  }
+
+  /**
    * Import patterns from array
    */
   import(patterns: Pattern[]): void {
     for (const pattern of patterns) {
       this.addPattern(pattern);
     }
-    this.persist();
+    this.persistDebounced();
   }
 
   /**
