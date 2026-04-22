@@ -1,0 +1,14 @@
+# Ignore all test result files
+*.json
+*.csv
+*.txt
+
+# Except the template and README
+!README.md
+!validation-template.md
+
+# Ignore timestamped directories
+20*/
+
+# Keep validation files for review
+!*validation.md

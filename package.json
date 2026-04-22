@@ -10,8 +10,11 @@
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
     "test:simple": "ts-node tests/unit/CVLEncoder.test.ts",
+    "test:real-world": "ts-node test-real-world.ts",
+    "analyze": "ts-node analyze-results.ts",
     "dev": "ts-node src/index.ts",
-    "bootstrap": "ts-node scripts/bootstrap-kb.ts"
+    "bootstrap": "ts-node scripts/bootstrap-kb.ts",
+    "test:quick": "ts-node test-quick-validation.ts"
   },
   "keywords": [
     "ui-classification",
@@ -25,12 +28,16 @@
   "devDependencies": {
     "@types/jest": "^30.0.0",
     "@types/jsdom": "^28.0.1",
-    "@types/node": "^20.0.0",
+    "@types/node": "^20.19.39",
     "jest": "^30.3.0",
     "jsdom": "^29.0.2",
     "nodemon": "^3.0.0",
+    "playwright": "^1.59.1",
     "ts-jest": "^29.4.9",
     "ts-node": "^10.9.0",
     "typescript": "^5.3.0"
+  },
+  "dependencies": {
+    "@types/playwright": "^1.0.0"
   }
 }
