@@ -49,6 +49,12 @@ export interface Structure {
   siblings: number;
   depth: number;
   id?: string;
+  parentChain?: string[];
+  containerType?: string;
+  position?: {
+    vertical?: string;
+    zIndex?: number;
+  };
 }
 
 export interface Behavior {

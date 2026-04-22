@@ -14,7 +14,8 @@
     "analyze": "ts-node analyze-results.ts",
     "dev": "ts-node src/index.ts",
     "bootstrap": "ts-node scripts/bootstrap-kb.ts",
-    "test:quick": "ts-node test-quick-validation.ts"
+    "test:quick": "ts-node test-quick-validation.ts",
+    "validate:weekly": "ts-node scripts/weekly-validation.ts"
   },
   "keywords": [
     "ui-classification",
@@ -30,6 +31,7 @@
     "@types/jsdom": "^28.0.1",
     "@types/node": "^20.19.39",
     "jest": "^30.3.0",
+    "jest-environment-jsdom": "^30.3.0",
     "jsdom": "^29.0.2",
     "nodemon": "^3.0.0",
     "playwright": "^1.59.1",
@@ -38,6 +40,5 @@
     "typescript": "^5.3.0"
   },
   "dependencies": {
-    "@types/playwright": "^1.0.0"
   }
 }

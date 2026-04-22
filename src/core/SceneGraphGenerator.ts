@@ -83,6 +83,10 @@ export class SceneGraphGenerator {
    * Extract structure information
    */
   private extractStructure(element: Element): Structure {
+    const parentChain = this.walkUpDOMTree(element, 10);
+    const containerType = this.detectContainerType(element, parentChain);
+    const position = this.detectPosition(element);
+
     return {
       tagName: element.tagName.toLowerCase(),
       classes: Array.from(element.classList),
@@ -91,7 +95,106 @@ export class SceneGraphGenerator {
       parent: element.parentElement?.tagName.toLowerCase() || '',
       siblings: element.parentElement?.children.length || 0,
       depth: this.getElementDepth(element),
-      id: element.id || undefined
+      id: element.id || undefined,
+      parentChain,
+      containerType,
+      position
+    };
+  }
+
+  /**
+   * Walk up DOM tree to extract parent chain
+   */
+  private walkUpDOMTree(element: Element, maxLevels: number = 10): string[] {
+    const chain: string[] = [];
+    let current: Element | null = element.parentElement;
+    let level = 0;
+
+    while (current && level < maxLevels) {
+      chain.push(current.tagName.toLowerCase());
+      current = current.parentElement;
+      level++;
+    }
+
+    return chain;
+  }
+
+  /**
+   * Detect semantic container type
+   */
+  private detectContainerType(element: Element, parentChain: string[]): string | undefined {
+    // Check element itself
+    const tag = element.tagName.toLowerCase();
+    if (['footer', 'header', 'nav', 'form', 'dialog'].includes(tag)) {
+      return tag;
+    }
+
+    // Check role attribute on element
+    const role = element.getAttribute('role');
+    if (role === 'navigation') return 'nav';
+    if (role === 'banner') return 'header';
+    if (role === 'contentinfo') return 'footer';
+    if (role === 'dialog') return 'modal';
+
+    // Check parent chain for semantic containers
+    for (const parentTag of parentChain) {
+      if (['footer', 'header', 'nav', 'form', 'dialog'].includes(parentTag)) {
+        return parentTag;
+      }
+    }
+
+    // Check classes, IDs, and roles in parent chain
+    let current: Element | null = element.parentElement;
+    let level = 0;
+    while (current && level < 10) {
+      // Check role attribute on parent
+      const parentRole = current.getAttribute('role');
+      if (parentRole === 'navigation') return 'nav';
+      if (parentRole === 'banner') return 'header';
+      if (parentRole === 'contentinfo') return 'footer';
+      if (parentRole === 'dialog') return 'modal';
+
+      // Check classes and IDs
+      const classes = Array.from(current.classList).join(' ').toLowerCase();
+      const id = (current.id || '').toLowerCase();
+      const combined = classes + ' ' + id;
+
+      if (combined.includes('footer') || combined.includes('ftr')) return 'footer';
+      if (combined.includes('header') || combined.includes('hdr')) return 'header';
+      if (combined.includes('nav') || combined.includes('menu')) return 'nav';
+      if (combined.includes('form')) return 'form';
+      if (combined.includes('modal') || combined.includes('dialog')) return 'modal';
+
+      current = current.parentElement;
+      level++;
+    }
+
+    return undefined;
+  }
+
+  /**
+   * Detect element position on page
+   */
+  private detectPosition(element: Element): { vertical?: string; zIndex?: number } {
+    const rect = element.getBoundingClientRect();
+    const styles = window.getComputedStyle(element);
+    const zIndex = parseInt(styles.zIndex) || 0;
+
+    // Detect vertical position
+    const viewportHeight = window.innerHeight;
+    const elementTop = rect.top;
+    const elementBottom = rect.bottom;
+
+    let vertical: string | undefined;
+    if (elementTop < viewportHeight * 0.2) {
+      vertical = 'top';
+    } else if (elementBottom > viewportHeight * 0.8) {
+      vertical = 'bottom';
+    }
+
+    return {
+      vertical,
+      zIndex: zIndex > 0 ? zIndex : undefined
     };
   }
 

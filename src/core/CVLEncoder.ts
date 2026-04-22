@@ -111,15 +111,26 @@ export class CVLEncoder {
     const text = sceneGraph.content.text.toLowerCase();
     if (!text || text.length === 0) return null;
 
-    const tokens = this.vocabulary.categories.T.tokens;
+    // Expanded keyword matching with variations
+    const keywords = {
+      'T.LOG': ['log in', 'login', 'sign in', 'signin', 'anmelden', 'einloggen'],
+      'T.SIG': ['sign up', 'signup', 'join', 'register', 'join now', 'get started', 'create account'],
+      'T.SRC': ['search', 'find', 'suche'],
+      'T.SUB': ['submit', 'send', 'save', 'post', 'einkaufen'],
+      'T.CLS': ['close', 'dismiss', 'cancel', 'reject', 'ablehnen'],
+      'T.CLM': ['claim', 'free', 'get', 'earn', 'bonus', 'reward'],
+      'T.CRT': ['cart', 'basket', 'checkout', 'buy'],
+      'T.PLY': ['play', 'watch', 'video', 'start'],
+      'T.SKP': ['skip', 'next', 'continue', 'weiter'],
+      'T.MNU': ['menu', 'more', 'options', 'settings'],
+      'T.ACC': ['accept', 'agree', 'ok', 'yes', 'akzeptieren']
+    };
 
-    // Match keywords
-    for (const [tokenCode, tokenDef] of Object.entries(tokens)) {
-      if (tokenDef.keywords) {
-        for (const keyword of tokenDef.keywords) {
-          if (text.includes(keyword.toLowerCase())) {
-            return tokenCode;
-          }
+    // Check each keyword set (order matters - check longer phrases first)
+    for (const [token, words] of Object.entries(keywords)) {
+      for (const word of words) {
+        if (text.includes(word)) {
+          return token;
         }
       }
     }
@@ -238,24 +249,79 @@ export class CVLEncoder {
    */
   private encodeContext(sceneGraph: SceneGraph, context?: Context): string | null {
     const classes = sceneGraph.structure.classes.join(' ').toLowerCase();
-    const parent = sceneGraph.structure.parent.toLowerCase();
+    const parent = sceneGraph.structure.parent?.toLowerCase() || '';
+    const id = sceneGraph.structure.id?.toLowerCase() || '';
+    const role = sceneGraph.structure.role?.toLowerCase() || '';
 
-    const tokens = this.vocabulary.categories.X.tokens;
+    // NEW: Use containerType from SceneGraphGenerator
+    const containerType = sceneGraph.structure.containerType;
+    if (containerType === 'footer') return 'X.FTR';
+    if (containerType === 'header') return 'X.HDR';
+    if (containerType === 'nav') return 'X.NAV';
+    if (containerType === 'form') return 'X.FRM';
+    if (containerType === 'modal' || containerType === 'dialog') return 'X.MOD';
 
-    // Match class patterns
-    for (const [tokenCode, tokenDef] of Object.entries(tokens)) {
-      if (tokenDef.class_patterns) {
-        for (const pattern of tokenDef.class_patterns) {
-          if (classes.includes(pattern.toLowerCase())) {
-            return tokenCode;
-          }
-        }
-      }
+    // NEW: Check parentChain for semantic containers
+    const parentChain = sceneGraph.structure.parentChain || [];
+    if (parentChain.includes('footer')) return 'X.FTR';
+    if (parentChain.includes('header')) return 'X.HDR';
+    if (parentChain.includes('nav')) return 'X.NAV';
+    if (parentChain.includes('form')) return 'X.FRM';
+    if (parentChain.includes('dialog')) return 'X.MOD';
 
-      // Match parent tags
-      if (tokenDef.parent_tags?.includes(parent)) {
-        return tokenCode;
-      }
+    // Fallback: Original detection logic
+    // Footer detection (multiple signals)
+    if (parent.includes('footer') ||
+        classes.includes('footer') ||
+        id.includes('footer') ||
+        context?.url?.includes('#footer')) {
+      return 'X.FTR';
+    }
+
+    // Header detection
+    if (parent.includes('header') ||
+        classes.includes('header') ||
+        id.includes('header') ||
+        classes.includes('top') ||
+        classes.includes('masthead')) {
+      return 'X.HDR';
+    }
+
+    // Navigation detection
+    if (parent.includes('nav') ||
+        classes.includes('nav') ||
+        classes.includes('menu') ||
+        role === 'navigation') {
+      return 'X.NAV';
+    }
+
+    // Form detection
+    if (parent === 'form' ||
+        classes.includes('form')) {
+      return 'X.FRM';
+    }
+
+    // Modal detection
+    if (classes.includes('modal') ||
+        classes.includes('dialog') ||
+        classes.includes('popup') ||
+        classes.includes('overlay') ||
+        role === 'dialog') {
+      return 'X.MOD';
+    }
+
+    // Card detection
+    if (classes.includes('card') ||
+        classes.includes('panel') ||
+        classes.includes('box')) {
+      return 'X.CRD';
+    }
+
+    // Sidebar detection
+    if (classes.includes('sidebar') ||
+        classes.includes('aside') ||
+        parent === 'aside') {
+      return 'X.SDB';
     }
 
     return null;
