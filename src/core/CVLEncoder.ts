@@ -252,6 +252,8 @@ export class CVLEncoder {
     const parent = sceneGraph.structure.parent?.toLowerCase() || '';
     const id = sceneGraph.structure.id?.toLowerCase() || '';
     const role = sceneGraph.structure.role?.toLowerCase() || '';
+    const text = sceneGraph.content.text.toLowerCase();
+    const tag = sceneGraph.structure.tagName.toLowerCase();
 
     // NEW: Use containerType from SceneGraphGenerator
     const containerType = sceneGraph.structure.containerType;
@@ -322,6 +324,59 @@ export class CVLEncoder {
         classes.includes('aside') ||
         parent === 'aside') {
       return 'X.SDB';
+    }
+
+    // NEW: Infer context from element purpose when parent structure is missing
+    // This helps with isolated elements in training data
+
+    // Form context: login/signup/register/submit buttons and inputs
+    if (tag === 'input' ||
+        text.includes('login') ||
+        text.includes('sign in') ||
+        text.includes('sign up') ||
+        text.includes('register') ||
+        text.includes('username') ||
+        text.includes('password') ||
+        text.includes('email') ||
+        id.includes('login') ||
+        id.includes('signup') ||
+        id.includes('register') ||
+        id.includes('form')) {
+      return 'X.FRM';
+    }
+
+    // Modal context: accept/close/dismiss/cookie consent
+    if (text.includes('accept') ||
+        text.includes('got it') ||
+        text.includes('agree') ||
+        text.includes('cookie') ||
+        text.includes('consent') ||
+        text.includes('dismiss') ||
+        classes.includes('cookie') ||
+        classes.includes('consent') ||
+        classes.includes('accept')) {
+      return 'X.MOD';
+    }
+
+    // Navigation context: menu items, navigation links
+    if (text.includes('menu') ||
+        text.includes('advertise') ||
+        text.includes('about') ||
+        text.includes('contact') ||
+        text.includes('help') ||
+        text.includes('support') ||
+        classes.includes('menu') ||
+        id.includes('menu')) {
+      return 'X.NAV';
+    }
+
+    // Header context: search, logo, brand
+    if (text.includes('search') ||
+        classes.includes('search') ||
+        classes.includes('logo') ||
+        classes.includes('brand') ||
+        id.includes('search')) {
+      return 'X.HDR';
     }
 
     return null;
