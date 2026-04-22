@@ -66,8 +66,8 @@ export interface Framework {
 }
 
 export interface Context {
-  domain: string;
-  url: string;
+  domain?: string;
+  url?: string;
   framework?: string;
   viewport?: {
     width: number;

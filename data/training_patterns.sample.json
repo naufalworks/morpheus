@@ -1,0 +1,173 @@
+{
+  "patterns": [
+    {
+      "label": "login_button",
+      "cvl": "E.BTN T.LOG C.BLU S.RND Z.MD A.CLK X.FRM",
+      "sceneGraph": {
+        "geometry": {
+          "width": 120,
+          "height": 40,
+          "aspectRatio": 3.0,
+          "borderRadius": 8,
+          "x": 100,
+          "y": 200
+        },
+        "appearance": {
+          "backgroundColor": "rgb(30, 144, 255)",
+          "color": "rgb(255, 255, 255)",
+          "border": "none",
+          "boxShadow": "0 2px 4px rgba(0,0,0,0.1)",
+          "opacity": 1
+        },
+        "content": {
+          "text": "Login",
+          "textLength": 5,
+          "fontSize": 14,
+          "fontWeight": "600",
+          "hasIcon": false
+        },
+        "structure": {
+          "tagName": "button",
+          "classes": ["btn", "btn-primary", "login-btn"],
+          "role": "button",
+          "ariaLabel": "Login to your account",
+          "parent": "form",
+          "siblings": 3,
+          "depth": 5,
+          "id": "login-button"
+        },
+        "behavior": {
+          "clickable": true,
+          "hoverable": true,
+          "focusable": true,
+          "eventListeners": ["click"],
+          "disabled": false
+        },
+        "framework": {
+          "name": "react",
+          "component": "LoginButton",
+          "version": "18.2.0"
+        }
+      },
+      "domain": "example.com",
+      "framework": "react",
+      "confidence": 0.95,
+      "metadata": {
+        "url": "https://example.com/login",
+        "context": "Login form on homepage"
+      }
+    },
+    {
+      "label": "submit_button",
+      "cvl": "E.BTN T.SUB C.GRN S.RND Z.MD A.CLK X.FRM",
+      "sceneGraph": {
+        "geometry": {
+          "width": 100,
+          "height": 36,
+          "aspectRatio": 2.78,
+          "borderRadius": 6,
+          "x": 50,
+          "y": 300
+        },
+        "appearance": {
+          "backgroundColor": "rgb(34, 197, 94)",
+          "color": "rgb(255, 255, 255)",
+          "border": "none",
+          "boxShadow": "none",
+          "opacity": 1
+        },
+        "content": {
+          "text": "Submit",
+          "textLength": 6,
+          "fontSize": 14,
+          "fontWeight": "500",
+          "hasIcon": false
+        },
+        "structure": {
+          "tagName": "button",
+          "classes": ["btn", "btn-success"],
+          "role": "button",
+          "parent": "form",
+          "siblings": 2,
+          "depth": 4
+        },
+        "behavior": {
+          "clickable": true,
+          "hoverable": true,
+          "focusable": true,
+          "eventListeners": ["click"],
+          "disabled": false
+        },
+        "framework": {
+          "name": "react",
+          "component": "SubmitButton"
+        }
+      },
+      "domain": "example.com",
+      "framework": "react",
+      "confidence": 0.92,
+      "metadata": {
+        "url": "https://example.com/contact",
+        "context": "Contact form submission"
+      }
+    },
+    {
+      "label": "search_input",
+      "cvl": "E.INP T.SEA C.WHT S.RND Z.MD A.TYP X.FRM",
+      "sceneGraph": {
+        "geometry": {
+          "width": 300,
+          "height": 40,
+          "aspectRatio": 7.5,
+          "borderRadius": 20,
+          "x": 200,
+          "y": 50
+        },
+        "appearance": {
+          "backgroundColor": "rgb(255, 255, 255)",
+          "color": "rgb(0, 0, 0)",
+          "border": "1px solid rgb(229, 231, 235)",
+          "boxShadow": "none",
+          "opacity": 1
+        },
+        "content": {
+          "text": "",
+          "textLength": 0,
+          "fontSize": 14,
+          "fontWeight": "400",
+          "hasIcon": true,
+          "iconType": "search",
+          "placeholder": "Search..."
+        },
+        "structure": {
+          "tagName": "input",
+          "classes": ["search-input"],
+          "role": "searchbox",
+          "ariaLabel": "Search",
+          "parent": "div",
+          "siblings": 1,
+          "depth": 3,
+          "id": "search"
+        },
+        "behavior": {
+          "clickable": true,
+          "hoverable": false,
+          "focusable": true,
+          "eventListeners": ["input", "focus"],
+          "disabled": false
+        },
+        "framework": {
+          "name": "react",
+          "component": "SearchInput"
+        }
+      },
+      "domain": "example.com",
+      "framework": "react",
+      "confidence": 0.90,
+      "metadata": {
+        "url": "https://example.com",
+        "context": "Header search bar"
+      }
+    }
+  ]
+}

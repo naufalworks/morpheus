@@ -10,7 +10,8 @@
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
     "test:simple": "ts-node tests/unit/CVLEncoder.test.ts",
-    "dev": "ts-node src/index.ts"
+    "dev": "ts-node src/index.ts",
+    "bootstrap": "ts-node scripts/bootstrap-kb.ts"
   },
   "keywords": [
     "ui-classification",

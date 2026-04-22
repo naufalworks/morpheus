@@ -27,13 +27,30 @@ MORPHEUS replaces traditional screenshot-based UI classification with structured
 
 ## Project Status
 
-**Phase 1: CVL Vocabulary Design** ✅ COMPLETE
+**Phase 1: CVL Vocabulary Design** ✅ COMPLETE (Week 1)
 - Analyzed 1,150 training samples
 - Designed 52 CVL tokens across 8 categories
 - Implemented CVLEncoder and CVLDecoder
-- 6/6 tests passed (100% success rate)
+- 29/29 tests passed (100% success rate)
 
-**Next: Phase 2 - Scene Graph Generator** (Week 2)
+**Phase 2: Scene Graph Generator** ✅ COMPLETE (Week 2)
+- Implemented SceneGraphGenerator with DOM extraction
+- Added FrameworkDetector (React, Vue, Angular, Svelte, Solid, Preact)
+- Extracts geometry, appearance, content, structure, behavior
+- 8/8 tests passed (100% success rate)
+
+**Phase 3: Knowledge Base System** ✅ COMPLETE (Week 3)
+- Implemented KnowledgeBase with CVL indexing
+- Multi-index system: CVL, domain, framework, label
+- Token-based fuzzy matching (Levenshtein distance)
+- Domain and framework-specific boosting
+- Persistent storage with JSON
+- 33/33 tests passed (100% success rate)
+- Bootstrap script for loading training patterns
+
+**Total: 70/70 tests passing**
+
+**Next: Phase 4 - Claude Teacher Integration** (Week 4)
 
 ## CVL Token Categories
 
@@ -75,19 +92,104 @@ npm install
 
 ## Usage
 
+### Basic Usage
+
 ```typescript
-import { CVLEncoder, CVLDecoder } from 'morpheus';
+import { CVLEncoder, CVLDecoder, SceneGraphGenerator, KnowledgeBase } from 'morpheus';
 
+// 1. Generate scene graph from DOM element
+const generator = new SceneGraphGenerator();
+const sceneGraph = generator.generate(element);
+
+// 2. Encode to CVL
 const encoder = new CVLEncoder();
-const decoder = new CVLDecoder();
-
-// Encode scene graph to CVL
 const cvl = encoder.encode(sceneGraph);
 console.log(cvl.raw); // "E.BTN T.LOG C.BLU S.RND Z.MD A.CLK"
 
-// Decode CVL to human-readable
+// 3. Find matching patterns
+const kb = new KnowledgeBase();
+const matches = kb.findMatches(cvl.raw, { domain: 'example.com' });
+
+console.log(`Found ${matches.length} matches`);
+for (const match of matches) {
+  console.log(`- ${match.pattern.label} (${match.similarity.toFixed(2)} similarity)`);
+}
+
+// 4. Decode CVL to human-readable
+const decoder = new CVLDecoder();
 const description = decoder.decode(cvl);
 console.log(description); // "Button element, Login-related text, ..."
+```
+
+### Bootstrap Knowledge Base
+
+Load training patterns into the Knowledge Base:
+
+```bash
+# Place training data at data/training_patterns.json
+npm run bootstrap
+```
+
+See [docs/BOOTSTRAP.md](docs/BOOTSTRAP.md) for detailed instructions.
+
+### Pattern Matching
+
+```typescript
+import { KnowledgeBase } from 'morpheus';
+
+const kb = new KnowledgeBase();
+
+// Exact match
+const exactMatches = kb.findMatches('E.BTN T.LOG C.BLU S.RND Z.MD A.CLK');
+
+// Fuzzy match (edit distance <= 3)
+const fuzzyMatches = kb.findMatches('E.BTN T.LOG C.RED S.RND Z.MD A.CLK');
+
+// Domain-specific boost
+const domainMatches = kb.findMatches(
+  'E.BTN T.LOG C.BLU S.RND Z.MD A.CLK',
+  { domain: 'github.com' }
+);
+
+// Framework-specific boost
+const frameworkMatches = kb.findMatches(
+  'E.BTN T.LOG C.BLU S.RND Z.MD A.CLK',
+  { framework: 'react' }
+);
+
+// With search options
+const matches = kb.findMatches('E.BTN T.LOG', undefined, {
+  minConfidence: 0.90,
+  maxResults: 5,
+  includeUnvalidated: false
+});
+```
+
+### Learning New Patterns
+
+```typescript
+import { KnowledgeBase } from 'morpheus';
+
+const kb = new KnowledgeBase();
+
+// Learn from Claude
+const pattern = kb.learn(
+  'E.BTN T.LOG C.BLU S.RND Z.MD A.CLK',
+  'login_button',
+  0.95,
+  sceneGraph,
+  { domain: 'example.com', url: 'https://example.com/login' }
+);
+
+console.log(`Learned pattern: ${pattern.id}`);
+
+// Increment usage count
+kb.incrementUsage(pattern.id);
+
+// Get statistics
+const stats = kb.getStats();
+console.log(`Total patterns: ${stats.totalPatterns}`);
+console.log(`Average usage: ${stats.avgUsageCount}`);
 ```
 
 ## Testing
@@ -99,7 +201,85 @@ npm test
 ## Development Timeline
 
 - **Week 1:** CVL Vocabulary Design ✅
-- **Week 2:** Scene Graph Generator
+- **Week 2:** Scene Graph Generator ✅
+- **Week 3:** Knowledge Base System ✅
+- **Week 4:** Claude Teacher Integration (In Progress)
+- **Week 5:** Morpheus Classifier
+- **Week 6:** FlowMind Integration
+
+## Architecture
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│                         DOM Element                          │
+└─────────────────────────────────────────────────────────────┘
+                            ↓
+┌─────────────────────────────────────────────────────────────┐
+│                  SceneGraphGenerator                         │
+│  Extracts: geometry, appearance, content, structure,        │
+│            behavior, framework                               │
+└─────────────────────────────────────────────────────────────┘
+                            ↓
+┌─────────────────────────────────────────────────────────────┐
+│                       CVLEncoder                             │
+│  Converts scene graph to CVL token sequence                 │
+│  Output: "E.BTN T.LOG C.BLU S.RND Z.MD A.CLK X.FRM"         │
+└─────────────────────────────────────────────────────────────┘
+                            ↓
+┌─────────────────────────────────────────────────────────────┐
+│                     KnowledgeBase                            │
+│  Multi-index lookup: CVL, domain, framework, label          │
+│  - Exact match (O(1))                                       │
+│  - Fuzzy match (token edit distance <= 3)                   │
+│  - Domain boost (lenient matching)                          │
+│  - Framework boost (lenient matching)                       │
+└─────────────────────────────────────────────────────────────┘
+                            ↓
+                    High confidence?
+                   /              \
+                 YES               NO
+                  ↓                ↓
+            Return match    ┌──────────────┐
+                           │ Claude Teacher│
+                           │ (Phase 4)     │
+                           └──────────────┘
+                                  ↓
+                            Learn pattern
+                                  ↓
+                           Return + Store
+```
+
+## Knowledge Base Features
+
+### Multi-Index System
+
+- **CVL Index**: O(1) exact match lookup
+- **Domain Index**: Domain-specific pattern boosting
+- **Framework Index**: Framework-specific pattern boosting
+- **Label Index**: Fast retrieval by classification label
+
+### Fuzzy Matching
+
+Token-based Levenshtein distance algorithm:
+- Splits CVL into tokens (space-separated)
+- Calculates edit distance on tokens (not characters)
+- Max distance: 3 for fuzzy matches, 5 for domain/framework boost
+- Similarity score: 1 - (distance / max_tokens)
+
+### Pattern Learning
+
+Patterns are learned from three sources:
+1. **Bootstrap**: Initial training data (1,623 patterns)
+2. **Claude**: Runtime learning when confidence < 0.85
+3. **User**: Manual pattern additions
+
+### Persistent Storage
+
+Patterns are stored in JSON format at `data/learned_patterns.json`:
+- Automatic loading on initialization
+- Automatic persistence after learning
+- Version tracking and timestamps
+- Usage count tracking
 - **Week 3:** Knowledge Base System
 - **Week 4:** Claude Teacher Integration
 - **Week 5:** Morpheus Classifier
