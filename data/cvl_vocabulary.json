@@ -1,0 +1,492 @@
+{
+  "version": "1.0",
+  "description": "Custom Visual Language (CVL) token vocabulary for UI element classification",
+  "created": "2026-04-22",
+  "categories": {
+    "E": {
+      "name": "Element Type",
+      "description": "HTML tag or element type",
+      "tokens": {
+        "E.BTN": {
+          "label": "button",
+          "description": "Button element",
+          "tags": ["button"],
+          "frequency": "high"
+        },
+        "E.LNK": {
+          "label": "link",
+          "description": "Anchor/link element",
+          "tags": ["a"],
+          "frequency": "very-high"
+        },
+        "E.INP": {
+          "label": "input",
+          "description": "Input field",
+          "tags": ["input"],
+          "frequency": "medium"
+        },
+        "E.FRM": {
+          "label": "form",
+          "description": "Form element",
+          "tags": ["form"],
+          "frequency": "medium"
+        },
+        "E.DIV": {
+          "label": "div",
+          "description": "Div container",
+          "tags": ["div"],
+          "frequency": "low"
+        },
+        "E.ICN": {
+          "label": "icon",
+          "description": "Icon element (svg, i, span with icon)",
+          "tags": ["svg", "i", "span"],
+          "frequency": "medium"
+        },
+        "E.IMG": {
+          "label": "image",
+          "description": "Image element",
+          "tags": ["img"],
+          "frequency": "low"
+        },
+        "E.TXT": {
+          "label": "text",
+          "description": "Text label or span",
+          "tags": ["span", "label", "p"],
+          "frequency": "low"
+        }
+      }
+    },
+    "C": {
+      "name": "Color",
+      "description": "Primary color of element",
+      "tokens": {
+        "C.BLU": {
+          "label": "blue",
+          "description": "Blue color (primary actions)",
+          "hex_range": ["#0000FF", "#4169E1", "#1E90FF"],
+          "frequency": "high"
+        },
+        "C.RED": {
+          "label": "red",
+          "description": "Red color (danger, close)",
+          "hex_range": ["#FF0000", "#DC143C", "#B22222"],
+          "frequency": "medium"
+        },
+        "C.GRN": {
+          "label": "green",
+          "description": "Green color (success, claim)",
+          "hex_range": ["#00FF00", "#32CD32", "#228B22"],
+          "frequency": "medium"
+        },
+        "C.WHT": {
+          "label": "white",
+          "description": "White color (secondary actions)",
+          "hex_range": ["#FFFFFF", "#F5F5F5", "#FAFAFA"],
+          "frequency": "high"
+        },
+        "C.BLK": {
+          "label": "black",
+          "description": "Black color (text, dark theme)",
+          "hex_range": ["#000000", "#1A1A1A", "#2C2C2C"],
+          "frequency": "medium"
+        },
+        "C.GRY": {
+          "label": "gray",
+          "description": "Gray color (neutral, disabled)",
+          "hex_range": ["#808080", "#A9A9A9", "#D3D3D3"],
+          "frequency": "high"
+        },
+        "C.ORG": {
+          "label": "orange",
+          "description": "Orange color (warning, accent)",
+          "hex_range": ["#FFA500", "#FF8C00", "#FF6347"],
+          "frequency": "low"
+        },
+        "C.YLW": {
+          "label": "yellow",
+          "description": "Yellow color (highlight, warning)",
+          "hex_range": ["#FFFF00", "#FFD700", "#FFA500"],
+          "frequency": "low"
+        }
+      }
+    },
+    "S": {
+      "name": "Shape",
+      "description": "Visual shape characteristics",
+      "tokens": {
+        "S.RND": {
+          "label": "rounded",
+          "description": "Rounded corners (border-radius > 4px)",
+          "css_pattern": "border-radius",
+          "frequency": "very-high"
+        },
+        "S.SQR": {
+          "label": "square",
+          "description": "Square/sharp corners (border-radius <= 4px)",
+          "css_pattern": "border-radius",
+          "frequency": "medium"
+        },
+        "S.CIR": {
+          "label": "circular",
+          "description": "Circular (border-radius >= 50%)",
+          "css_pattern": "border-radius",
+          "frequency": "medium"
+        },
+        "S.RCT": {
+          "label": "rectangular",
+          "description": "Rectangular (width != height)",
+          "css_pattern": "aspect-ratio",
+          "frequency": "high"
+        }
+      }
+    },
+    "Z": {
+      "name": "Size",
+      "description": "Element size category",
+      "tokens": {
+        "Z.SM": {
+          "label": "small",
+          "description": "Small size (< 32px height)",
+          "size_range": [0, 32],
+          "frequency": "medium"
+        },
+        "Z.MD": {
+          "label": "medium",
+          "description": "Medium size (32-64px height)",
+          "size_range": [32, 64],
+          "frequency": "high"
+        },
+        "Z.LG": {
+          "label": "large",
+          "description": "Large size (> 64px height)",
+          "size_range": [64, 9999],
+          "frequency": "low"
+        }
+      }
+    },
+    "A": {
+      "name": "Action",
+      "description": "Interactive behavior",
+      "tokens": {
+        "A.CLK": {
+          "label": "clickable",
+          "description": "Clickable element (cursor: pointer)",
+          "css_pattern": "cursor: pointer",
+          "frequency": "very-high"
+        },
+        "A.SUB": {
+          "label": "submit",
+          "description": "Submits form or data",
+          "keywords": ["submit", "send", "save", "post"],
+          "frequency": "medium"
+        },
+        "A.NAV": {
+          "label": "navigate",
+          "description": "Navigates to another page",
+          "keywords": ["link", "href", "navigate"],
+          "frequency": "high"
+        },
+        "A.TOG": {
+          "label": "toggle",
+          "description": "Toggles state (dropdown, modal)",
+          "keywords": ["toggle", "expand", "collapse", "dropdown"],
+          "frequency": "medium"
+        },
+        "A.SRC": {
+          "label": "search",
+          "description": "Triggers search action",
+          "keywords": ["search", "find", "query"],
+          "frequency": "medium"
+        }
+      }
+    },
+    "X": {
+      "name": "Context",
+      "description": "Structural context/location",
+      "tokens": {
+        "X.NAV": {
+          "label": "navigation",
+          "description": "In navigation bar/menu",
+          "class_patterns": ["nav", "menu", "header"],
+          "frequency": "very-high"
+        },
+        "X.FRM": {
+          "label": "form",
+          "description": "Inside form element",
+          "parent_tags": ["form"],
+          "frequency": "high"
+        },
+        "X.HDR": {
+          "label": "header",
+          "description": "In page header",
+          "class_patterns": ["header", "top", "masthead"],
+          "frequency": "high"
+        },
+        "X.FTR": {
+          "label": "footer",
+          "description": "In page footer",
+          "class_patterns": ["footer", "bottom"],
+          "frequency": "low"
+        },
+        "X.MOD": {
+          "label": "modal",
+          "description": "In modal/dialog",
+          "class_patterns": ["modal", "dialog", "popup", "overlay"],
+          "frequency": "medium"
+        },
+        "X.CRD": {
+          "label": "card",
+          "description": "In card component",
+          "class_patterns": ["card", "panel", "box"],
+          "frequency": "medium"
+        },
+        "X.SDB": {
+          "label": "sidebar",
+          "description": "In sidebar",
+          "class_patterns": ["sidebar", "aside"],
+          "frequency": "low"
+        }
+      }
+    },
+    "T": {
+      "name": "Text Content",
+      "description": "Text content patterns",
+      "tokens": {
+        "T.LOG": {
+          "label": "login",
+          "description": "Login-related text",
+          "keywords": ["log", "sign in", "signin", "login", "anmelden", "einloggen"],
+          "frequency": "high"
+        },
+        "T.SIG": {
+          "label": "signup",
+          "description": "Signup-related text",
+          "keywords": ["sign up", "signup", "register", "join", "create account", "get started"],
+          "frequency": "high"
+        },
+        "T.SRC": {
+          "label": "search",
+          "description": "Search-related text",
+          "keywords": ["search", "find", "suche"],
+          "frequency": "high"
+        },
+        "T.SUB": {
+          "label": "submit",
+          "description": "Submit-related text",
+          "keywords": ["submit", "send", "save", "post", "einkaufen"],
+          "frequency": "medium"
+        },
+        "T.CLS": {
+          "label": "close",
+          "description": "Close-related text",
+          "keywords": ["close", "cancel", "dismiss", "reject", "ablehnen"],
+          "frequency": "medium"
+        },
+        "T.CLM": {
+          "label": "claim",
+          "description": "Claim-related text",
+          "keywords": ["claim", "free", "get", "earn", "bonus", "reward"],
+          "frequency": "high"
+        },
+        "T.CRT": {
+          "label": "cart",
+          "description": "Cart-related text",
+          "keywords": ["cart", "basket", "checkout", "buy"],
+          "frequency": "low"
+        },
+        "T.PLY": {
+          "label": "play",
+          "description": "Play-related text",
+          "keywords": ["play", "watch", "video", "start"],
+          "frequency": "low"
+        },
+        "T.SKP": {
+          "label": "skip",
+          "description": "Skip-related text",
+          "keywords": ["skip", "next", "continue", "weiter"],
+          "frequency": "low"
+        },
+        "T.MNU": {
+          "label": "menu",
+          "description": "Menu-related text",
+          "keywords": ["menu", "more", "options", "settings"],
+          "frequency": "very-high"
+        },
+        "T.ACC": {
+          "label": "accept",
+          "description": "Accept-related text",
+          "keywords": ["accept", "agree", "ok", "yes", "akzeptieren"],
+          "frequency": "low"
+        }
+      }
+    },
+    "F": {
+      "name": "Framework",
+      "description": "Framework/library indicators",
+      "tokens": {
+        "F.RCT": {
+          "label": "react",
+          "description": "React component",
+          "class_patterns": ["react", "jsx"],
+          "frequency": "medium"
+        },
+        "F.VUE": {
+          "label": "vue",
+          "description": "Vue component",
+          "class_patterns": ["vue", "v-"],
+          "frequency": "low"
+        },
+        "F.ANG": {
+          "label": "angular",
+          "description": "Angular component",
+          "class_patterns": ["ng-", "angular"],
+          "frequency": "low"
+        },
+        "F.BTR": {
+          "label": "bootstrap",
+          "description": "Bootstrap component",
+          "class_patterns": ["btn", "btn-primary", "btn-secondary"],
+          "frequency": "high"
+        },
+        "F.TWD": {
+          "label": "tailwind",
+          "description": "Tailwind CSS",
+          "class_patterns": ["flex", "items-center", "justify-center", "px-", "py-"],
+          "frequency": "very-high"
+        },
+        "F.MUI": {
+          "label": "material-ui",
+          "description": "Material UI component",
+          "class_patterns": ["MuiButton", "Mui"],
+          "frequency": "low"
+        }
+      }
+    }
+  },
+  "label_mappings": {
+    "menu": {
+      "primary_tokens": ["T.MNU", "X.NAV", "A.NAV"],
+      "common_patterns": [
+        "E.LNK T.MNU X.NAV A.NAV",
+        "E.BTN T.MNU X.NAV A.TOG",
+        "E.LNK X.NAV A.NAV"
+      ]
+    },
+    "login": {
+      "primary_tokens": ["T.LOG", "A.NAV", "X.HDR"],
+      "common_patterns": [
+        "E.LNK T.LOG X.HDR A.NAV",
+        "E.BTN T.LOG X.FRM A.SUB",
+        "E.LNK T.LOG A.NAV"
+      ]
+    },
+    "signup": {
+      "primary_tokens": ["T.SIG", "A.NAV", "C.BLU"],
+      "common_patterns": [
+        "E.LNK T.SIG X.HDR A.NAV C.BLU",
+        "E.BTN T.SIG X.FRM A.SUB C.BLU",
+        "E.BTN T.SIG C.BLU S.RND"
+      ]
+    },
+    "search": {
+      "primary_tokens": ["T.SRC", "E.INP", "A.SRC"],
+      "common_patterns": [
+        "E.INP T.SRC X.HDR A.SRC",
+        "E.BTN T.SRC A.SRC",
+        "E.FRM T.SRC A.SRC"
+      ]
+    },
+    "submit": {
+      "primary_tokens": ["T.SUB", "A.SUB", "X.FRM"],
+      "common_patterns": [
+        "E.BTN T.SUB X.FRM A.SUB",
+        "E.BTN A.SUB X.FRM C.BLU",
+        "E.FRM A.SUB"
+      ]
+    },
+    "claim": {
+      "primary_tokens": ["T.CLM", "C.GRN", "A.CLK"],
+      "common_patterns": [
+        "E.LNK T.CLM C.GRN A.CLK",
+        "E.BTN T.CLM C.GRN A.CLK",
+        "E.LNK T.CLM A.CLK"
+      ]
+    },
+    "cart": {
+      "primary_tokens": ["T.CRT", "A.NAV"],
+      "common_patterns": [
+        "E.LNK T.CRT X.HDR A.NAV",
+        "E.BTN T.CRT A.CLK",
+        "E.LNK T.CRT A.NAV"
+      ]
+    },
+    "play": {
+      "primary_tokens": ["T.PLY", "A.CLK"],
+      "common_patterns": [
+        "E.BTN T.PLY A.CLK",
+        "E.LNK T.PLY A.CLK",
+        "E.ICN T.PLY A.CLK"
+      ]
+    },
+    "skip": {
+      "primary_tokens": ["T.SKP", "A.NAV"],
+      "common_patterns": [
+        "E.LNK T.SKP A.NAV",
+        "E.BTN T.SKP A.CLK"
+      ]
+    },
+    "close": {
+      "primary_tokens": ["T.CLS", "X.MOD", "C.RED"],
+      "common_patterns": [
+        "E.BTN T.CLS X.MOD A.CLK",
+        "E.BTN T.CLS C.RED S.CIR",
+        "E.BTN X.MOD A.CLK"
+      ]
+    },
+    "accept": {
+      "primary_tokens": ["T.ACC", "A.CLK"],
+      "common_patterns": [
+        "E.BTN T.ACC A.CLK",
+        "E.LNK T.ACC A.CLK"
+      ]
+    }
+  },
+  "encoding_rules": {
+    "order": ["E", "T", "C", "S", "Z", "A", "X", "F"],
+    "separator": " ",
+    "max_tokens": 12,
+    "required_categories": ["E"],
+    "optional_categories": ["T", "C", "S", "Z", "A", "X", "F"]
+  },
+  "statistics": {
+    "training_samples": 1150,
+    "label_distribution": {
+      "menu": 400,
+      "claim": 193,
+      "signup": 189,
+      "login": 104,
+      "search": 101,
+      "submit": 38,
+      "skip": 37,
+      "cart": 27,
+      "play": 27,
+      "close": 17,
+      "accept": 17
+    },
+    "tag_distribution": {
+      "a": 764,
+      "button": 269,
+      "form": 52,
+      "input": 39,
+      "div": 20
+    },
+    "top_domains": [
+      "www.aliexpress.com",
+      "claimfreecoins.io",
+      "www.amazon.com",
+      "wayfair.com",
+      "www.ebay.com"
+    ]
+  }
+}
