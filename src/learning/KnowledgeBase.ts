@@ -34,6 +34,26 @@ export class KnowledgeBase {
 
   /**
    * Find matching patterns for CVL sequence
+   *
+   * Performs multi-stage matching with priority ordering:
+   * 1. Exact CVL match (O(1) via index)
+   * 2. Fuzzy match (edit distance ≤ 3)
+   * 3. Domain-specific boost (edit distance ≤ 5)
+   * 4. Framework-specific boost (edit distance ≤ 5)
+   *
+   * @param cvl - CVL token sequence to match (e.g., "E.BTN T.LOG C.BLU")
+   * @param context - Optional context with domain and framework info
+   * @param options - Search options (minConfidence, maxResults, includeUnvalidated)
+   * @returns Array of pattern matches sorted by similarity (descending)
+   *
+   * @example
+   * ```typescript
+   * const matches = kb.findMatches(
+   *   'E.BTN T.LOG C.BLU S.RND Z.MD A.CLK',
+   *   { domain: 'example.com', framework: 'react' },
+   *   { minConfidence: 0.90, maxResults: 5 }
+   * );
+   * ```
    */
   findMatches(cvl: string, context?: Context, options: SearchOptions = {}): PatternMatch[] {
     const matches: PatternMatch[] = [];
@@ -220,7 +240,28 @@ export class KnowledgeBase {
   }
 
   /**
-   * Learn new pattern
+   * Learn new pattern from Claude classification
+   *
+   * Creates a new pattern and stores it in the knowledge base with automatic
+   * indexing. The pattern is persisted asynchronously with debouncing.
+   *
+   * @param cvl - CVL token sequence
+   * @param label - Classification label (e.g., "login_button")
+   * @param confidence - Confidence score from Claude (0-1)
+   * @param sceneGraph - Scene graph data structure
+   * @param context - Optional context with domain and URL
+   * @returns The created pattern with generated ID
+   *
+   * @example
+   * ```typescript
+   * const pattern = kb.learn(
+   *   'E.BTN T.LOG C.BLU S.RND Z.MD A.CLK',
+   *   'login_button',
+   *   0.95,
+   *   sceneGraph,
+   *   { domain: 'example.com', url: 'https://example.com/login' }
+   * );
+   * ```
    */
   learn(cvl: string, label: string, confidence: number, sceneGraph: SceneGraph, context?: Context): Pattern {
     const pattern: Pattern = {
@@ -248,6 +289,11 @@ export class KnowledgeBase {
 
   /**
    * Add pattern to knowledge base
+   *
+   * Adds a pattern and updates all indices (CVL, domain, framework, label).
+   * Does not trigger persistence - call persist() or persistDebounced() separately.
+   *
+   * @param pattern - Pattern to add
    */
   addPattern(pattern: Pattern): void {
     this.patterns.push(pattern);
@@ -256,6 +302,11 @@ export class KnowledgeBase {
 
   /**
    * Update pattern usage count
+   *
+   * Increments the usage count for a pattern and triggers debounced persistence.
+   * Usage counts are used for confidence boosting in pattern matching.
+   *
+   * @param patternId - ID of the pattern to update
    */
   incrementUsage(patternId: string): void {
     const pattern = this.patterns.find(p => p.id === patternId);
@@ -328,7 +379,20 @@ export class KnowledgeBase {
   }
 
   /**
-   * Get statistics
+   * Get statistics about the knowledge base
+   *
+   * Returns comprehensive statistics including pattern counts by label, domain,
+   * framework, source, and average usage count.
+   *
+   * @returns Statistics object with pattern distribution and metrics
+   *
+   * @example
+   * ```typescript
+   * const stats = kb.getStats();
+   * console.log(`Total patterns: ${stats.totalPatterns}`);
+   * console.log(`Average usage: ${stats.avgUsageCount}`);
+   * console.log(`Patterns by label:`, stats.patternsByLabel);
+   * ```
    */
   getStats(): KnowledgeBaseStats {
     const patternsByLabel: { [label: string]: number } = {};
@@ -369,6 +433,16 @@ export class KnowledgeBase {
 
   /**
    * Get patterns by label
+   *
+   * Retrieves all patterns with a specific classification label using the label index.
+   *
+   * @param label - Classification label to search for
+   * @returns Array of patterns with the specified label
+   *
+   * @example
+   * ```typescript
+   * const loginButtons = kb.getPatternsByLabel('login_button');
+   * ```
    */
   getPatternsByLabel(label: string): Pattern[] {
     return this.labelIndex.get(label) || [];
@@ -376,6 +450,10 @@ export class KnowledgeBase {
 
   /**
    * Get all patterns
+   *
+   * Returns a copy of all patterns in the knowledge base.
+   *
+   * @returns Array of all patterns
    */
   getAllPatterns(): Pattern[] {
     return [...this.patterns];
@@ -383,6 +461,9 @@ export class KnowledgeBase {
 
   /**
    * Clear all patterns
+   *
+   * Removes all patterns from the knowledge base, rebuilds indices, and triggers
+   * debounced persistence.
    */
   clear(): void {
     this.patterns = [];
@@ -415,6 +496,11 @@ export class KnowledgeBase {
 
   /**
    * Persist patterns to storage (synchronous - for backward compatibility)
+   *
+   * Writes patterns to disk synchronously. For production use, prefer
+   * persistDebounced() which is non-blocking.
+   *
+   * @deprecated Use persistDebounced() for non-blocking writes
    */
   persist(): void {
     try {
@@ -432,6 +518,12 @@ export class KnowledgeBase {
 
   /**
    * Persist patterns to storage asynchronously (non-blocking)
+   *
+   * Writes patterns to disk without blocking the event loop. Returns a promise
+   * that resolves when the write completes.
+   *
+   * @returns Promise that resolves when write completes
+   * @throws Error if write fails
    */
   private async persistAsync(): Promise<void> {
     try {
@@ -454,7 +546,10 @@ export class KnowledgeBase {
 
   /**
    * Persist with debouncing to avoid excessive writes
-   * Debounces writes by 1 second - multiple rapid calls result in single write
+   *
+   * Debounces writes by 1 second - multiple rapid calls result in single write.
+   * This is the recommended method for production use as it's non-blocking and
+   * batches rapid successive operations.
    */
   private persistDebounced(): void {
     // Clear existing timer
@@ -474,6 +569,17 @@ export class KnowledgeBase {
 
   /**
    * Flush any pending writes immediately
+   *
+   * Cancels any pending debounced write and forces an immediate write to disk.
+   * Useful for ensuring data is persisted before shutdown or in tests.
+   *
+   * @returns Promise that resolves when all pending writes complete
+   *
+   * @example
+   * ```typescript
+   * kb.learn('E.BTN T.LOG', 'login', 0.95, sceneGraph);
+   * await kb.flush(); // Ensure write completes before continuing
+   * ```
    */
   async flush(): Promise<void> {
     if (this.persistTimer) {
@@ -486,6 +592,17 @@ export class KnowledgeBase {
 
   /**
    * Import patterns from array
+   *
+   * Adds multiple patterns to the knowledge base and triggers debounced persistence.
+   * Useful for bulk loading patterns from external sources.
+   *
+   * @param patterns - Array of patterns to import
+   *
+   * @example
+   * ```typescript
+   * const patterns = JSON.parse(fs.readFileSync('patterns.json', 'utf-8'));
+   * kb.import(patterns);
+   * ```
    */
   import(patterns: Pattern[]): void {
     for (const pattern of patterns) {
@@ -496,6 +613,16 @@ export class KnowledgeBase {
 
   /**
    * Export patterns to array
+   *
+   * Returns a copy of all patterns for export to external storage or analysis.
+   *
+   * @returns Array of all patterns
+   *
+   * @example
+   * ```typescript
+   * const patterns = kb.export();
+   * fs.writeFileSync('backup.json', JSON.stringify(patterns, null, 2));
+   * ```
    */
   export(): Pattern[] {
     return this.getAllPatterns();

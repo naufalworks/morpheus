@@ -83,9 +83,12 @@ export class ContinuousLearner {
     const startTime = Date.now();
     this.totalClassifications++;
 
+    // Declare matches outside try block so it's accessible in catch
+    let matches: PatternMatch[] = [];
+
     try {
       // 1. Try Knowledge Base first
-      const matches = this.kb.findMatches(cvl, context);
+      matches = this.kb.findMatches(cvl, context);
       const estimate = this.estimator.estimate(matches);
 
       // 2. High confidence - use KB
