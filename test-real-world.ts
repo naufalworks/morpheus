@@ -17,7 +17,7 @@ import * as path from 'path';
 import { SceneGraphGenerator } from './src/core/SceneGraphGenerator';
 import { CVLEncoder } from './src/core/CVLEncoder';
 import { ContinuousLearner } from './src/learning/ContinuousLearner';
-import type { SceneGraph } from './types/SceneGraph';
+import type { SceneGraph } from './src/types/SceneGraph';
 
 // Test website categories
 const TEST_SITES = {

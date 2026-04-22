@@ -83,11 +83,11 @@ async function quickTest() {
     // Test CVL encoding
     const encoder = new CVLEncoder();
     const cvl = encoder.encode(sceneGraphData as any);
-    console.log(`✅ CVL encoded: ${cvl}`);
+    console.log(`✅ CVL encoded: ${cvl.raw}`);
 
     // Test classification
     const learner = new ContinuousLearner();
-    const result = await learner.classify(sceneGraphData as any, cvl);
+    const result = await learner.classify(sceneGraphData as any, cvl.raw);
 
     console.log(`✅ Classification complete:`);
     console.log(`   Label: ${result.label}`);

@@ -1,0 +1,56 @@
+{
+  "version": "1.0",
+  "lastUpdated": 1776846768088,
+  "patterns": [
+    {
+      "id": "pattern_1776846767087_cjx6yes67",
+      "cvl": "E.LNK T.CLM C.BLU S.SQR Z.SM A.CLK A.NAV",
+      "label": "navigation_link",
+      "confidence": 0.92,
+      "sceneGraph": {
+        "geometry": {
+          "width": 82,
+          "height": 18,
+          "aspectRatio": 4.555555555555555,
+          "borderRadius": 0,
+          "x": 256,
+          "y": 186.078125
+        },
+        "appearance": {
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "color": "rgb(51, 68, 136)",
+          "border": "0px none rgb(51, 68, 136)",
+          "boxShadow": "none",
+          "opacity": 1
+        },
+        "content": {
+          "text": "Learn more",
+          "textLength": 10,
+          "fontSize": 16,
+          "fontWeight": "400",
+          "hasIcon": false
+        },
+        "structure": {
+          "tagName": "a",
+          "classes": [],
+          "parent": "p",
+          "siblings": 1
+        },
+        "behavior": {
+          "clickable": true,
+          "hoverable": true,
+          "focusable": true,
+          "eventListeners": [],
+          "disabled": false
+        }
+      },
+      "domain": "unknown",
+      "learnedFrom": "claude",
+      "timestamp": 1776846767087,
+      "usageCount": 0,
+      "metadata": {
+        "validated": true
+      }
+    }
+  ]
+}
