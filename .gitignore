@@ -37,3 +37,19 @@ yarn-error.log*
 tmp/
 temp/
 *.tmp
+:memory:
+*.txt
+
+# Data files (too large for git)
+data/learned_patterns.json
+data/learned_patterns.backup.json
+data/training/
+
+# Test results
+test-results/
+
+# Build artifacts
+*.js
+*.d.ts
+!jest.config.js
+!scripts/**/*.js
