@@ -10,8 +10,8 @@
  * Ensures fallback logic handles missing fields gracefully.
  */
 
-import { CVLEncoder } from '../../src/core/CVLEncoder';
-import type { SceneGraph } from '../../src/types/SceneGraph';
+import { CVLEncoder } from '../../../src/core/CVLEncoder';
+import type { SceneGraph } from '../../../src/types/SceneGraph';
 
 describe('CVLEncoder Backward Compatibility', () => {
   let encoder: CVLEncoder;

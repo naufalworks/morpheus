@@ -3,7 +3,7 @@
  * Tests scene graph extraction logic without full DOM
  */
 
-import { SceneGraphGenerator } from '../../src/core/SceneGraphGenerator';
+import { SceneGraphGenerator } from '../../../src/core/SceneGraphGenerator';
 
 describe('SceneGraphGenerator - Unit Tests', () => {
   let generator: SceneGraphGenerator;

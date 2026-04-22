@@ -8,11 +8,11 @@
  * - Conflict resolution
  */
 
-import { ContinuousLearner } from '../../src/learning/ContinuousLearner';
-import { KnowledgeBase } from '../../src/learning/KnowledgeBase';
-import { ClaudeTeacher, ClassificationResult } from '../../src/learning/ClaudeTeacher';
-import { ConfidenceEstimator } from '../../src/core/ConfidenceEstimator';
-import type { SceneGraph } from '../../src/types/SceneGraph';
+import { ContinuousLearner } from '../../../src/learning/ContinuousLearner';
+import { KnowledgeBase } from '../../../src/learning/KnowledgeBase';
+import { ClaudeTeacher, ClassificationResult } from '../../../src/learning/ClaudeTeacher';
+import { ConfidenceEstimator } from '../../../src/core/ConfidenceEstimator';
+import type { SceneGraph } from '../../../src/types/SceneGraph';
 
 // Mock ClaudeTeacher
 class MockClaudeTeacher extends ClaudeTeacher {

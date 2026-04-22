@@ -5,8 +5,8 @@
  * This fixes the menu misclassification issue (40% of Week 1 validation errors).
  */
 
-import { CVLEncoder } from '../../src/core/CVLEncoder';
-import type { SceneGraph } from '../../src/types/SceneGraph';
+import { CVLEncoder } from '../../../src/core/CVLEncoder';
+import type { SceneGraph } from '../../../src/types/SceneGraph';
 
 describe('CVLEncoder - Context-Aware Text Encoding', () => {
   let encoder: CVLEncoder;

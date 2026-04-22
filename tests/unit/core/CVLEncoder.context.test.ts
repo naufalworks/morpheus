@@ -4,8 +4,8 @@
  * Tests for improved X.* (context) and T.* (text) token detection
  */
 
-import { CVLEncoder } from '../../src/core/CVLEncoder';
-import type { SceneGraph } from '../../src/types/SceneGraph';
+import { CVLEncoder } from '../../../src/core/CVLEncoder';
+import type { SceneGraph } from '../../../src/types/SceneGraph';
 
 describe('CVLEncoder - Context Token Detection (X.*)', () => {
   let encoder: CVLEncoder;

@@ -15,7 +15,7 @@ export class CVLDecoder {
   private vocabulary: CVLVocabulary;
 
   constructor(options: CVLEncoderOptions = {}) {
-    const vocabPath = options.vocabularyPath || join(__dirname, '../../data/cvl_vocabulary.json');
+    const vocabPath = options.vocabularyPath || join(__dirname, '../../data/vocabularies/cvl_v1.0.json');
     this.vocabulary = JSON.parse(readFileSync(vocabPath, 'utf-8'));
   }
 

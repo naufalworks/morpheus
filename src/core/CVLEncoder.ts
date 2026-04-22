@@ -20,7 +20,7 @@ export class CVLEncoder {
   private maxTokens: number;
 
   constructor(options: CVLEncoderOptions = {}) {
-    const vocabPath = options.vocabularyPath || join(__dirname, '../../data/cvl_vocabulary.json');
+    const vocabPath = options.vocabularyPath || join(__dirname, '../../data/vocabularies/cvl_v1.0.json');
     this.vocabulary = JSON.parse(readFileSync(vocabPath, 'utf-8'));
     this.maxTokens = options.maxTokens || this.vocabulary.encoding_rules.max_tokens;
   }

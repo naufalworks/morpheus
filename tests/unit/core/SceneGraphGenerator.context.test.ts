@@ -3,7 +3,7 @@
  * Tests the new DOM tree traversal and container detection features
  */
 
-import { SceneGraphGenerator } from '../../src/core/SceneGraphGenerator';
+import { SceneGraphGenerator } from '../../../src/core/SceneGraphGenerator';
 
 describe('SceneGraphGenerator - Context Detection', () => {
   let generator: SceneGraphGenerator;

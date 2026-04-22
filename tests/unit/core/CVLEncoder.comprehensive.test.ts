@@ -3,9 +3,9 @@
  * Tests all token categories and edge cases
  */
 
-import { CVLEncoder } from '../../src/core/CVLEncoder';
-import { CVLDecoder } from '../../src/core/CVLDecoder';
-import type { SceneGraph } from '../../src/types/SceneGraph';
+import { CVLEncoder } from '../../../src/core/CVLEncoder';
+import { CVLDecoder } from '../../../src/core/CVLDecoder';
+import type { SceneGraph } from '../../../src/types/SceneGraph';
 
 describe('CVL Encoder - Comprehensive Tests', () => {
   const encoder = new CVLEncoder();

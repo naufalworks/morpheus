@@ -3,9 +3,9 @@
  * Tests pattern storage, retrieval, fuzzy matching, and indexing
  */
 
-import { KnowledgeBase } from '../../src/learning/KnowledgeBase';
-import type { Pattern, SearchOptions } from '../../src/types/Pattern';
-import type { SceneGraph } from '../../src/types/SceneGraph';
+import { KnowledgeBase } from '../../../src/learning/KnowledgeBase';
+import type { Pattern, SearchOptions } from '../../../src/types/Pattern';
+import type { SceneGraph } from '../../../src/types/SceneGraph';
 import { existsSync, unlinkSync } from 'fs';
 import { join } from 'path';
 

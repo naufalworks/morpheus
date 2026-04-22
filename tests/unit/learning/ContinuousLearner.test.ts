@@ -3,12 +3,12 @@
  * Comprehensive test coverage for the continuous learning engine
  */
 
-import { ContinuousLearner } from '../../src/learning/ContinuousLearner';
-import { KnowledgeBase } from '../../src/learning/KnowledgeBase';
-import { ClaudeTeacher } from '../../src/learning/ClaudeTeacher';
-import { ConfidenceEstimator } from '../../src/core/ConfidenceEstimator';
-import type { SceneGraph } from '../../src/types/SceneGraph';
-import type { PatternMatch } from '../../src/types/Pattern';
+import { ContinuousLearner } from '../../../src/learning/ContinuousLearner';
+import { KnowledgeBase } from '../../../src/learning/KnowledgeBase';
+import { ClaudeTeacher } from '../../../src/learning/ClaudeTeacher';
+import { ConfidenceEstimator } from '../../../src/core/ConfidenceEstimator';
+import type { SceneGraph } from '../../../src/types/SceneGraph';
+import type { PatternMatch } from '../../../src/types/Pattern';
 
 describe('ContinuousLearner', () => {
   let learner: ContinuousLearner;
