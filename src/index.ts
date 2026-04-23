@@ -9,6 +9,7 @@
  */
 
 // Core modules
+export { Morpheus } from './core/Morpheus';
 export { CVLEncoder } from './core/CVLEncoder';
 export { CVLDecoder } from './core/CVLDecoder';
 export { SceneGraphGenerator } from './core/SceneGraphGenerator';
