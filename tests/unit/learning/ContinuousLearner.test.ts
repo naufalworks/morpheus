@@ -37,7 +37,8 @@ describe('ContinuousLearner', () => {
       claudeTeacher: mockTeacher,
       confidenceEstimator: mockEstimator,
       autoLearn: true,
-      minConfidenceToLearn: 0.80
+      minConfidenceToLearn: 0.80,
+      minConfidenceToStore: 0.80  // Lower threshold for tests
     });
 
     // Clear KB to ensure clean state
