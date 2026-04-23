@@ -1,7 +1,8 @@
 {
-  "version": "1.0",
+  "version": "1.1",
   "description": "Custom Visual Language (CVL) token vocabulary for UI element classification",
   "created": "2026-04-22",
+  "updated": "2026-04-23",
   "categories": {
     "E": {
       "name": "Element Type",
@@ -54,6 +55,30 @@
           "description": "Text label or span",
           "tags": ["span", "label", "p"],
           "frequency": "low"
+        },
+        "E.CHK": {
+          "label": "checkbox",
+          "description": "Checkbox input",
+          "tags": ["input[type=checkbox]"],
+          "frequency": "medium"
+        },
+        "E.RAD": {
+          "label": "radio",
+          "description": "Radio button input",
+          "tags": ["input[type=radio]"],
+          "frequency": "medium"
+        },
+        "E.SEL": {
+          "label": "select",
+          "description": "Select dropdown",
+          "tags": ["select"],
+          "frequency": "medium"
+        },
+        "E.TXA": {
+          "label": "textarea",
+          "description": "Textarea input",
+          "tags": ["textarea"],
+          "frequency": "low"
         }
       }
     },
@@ -97,16 +122,16 @@
           "hex_range": ["#808080", "#A9A9A9", "#D3D3D3"],
           "frequency": "high"
         },
-        "C.ORG": {
-          "label": "orange",
-          "description": "Orange color (warning, accent)",
-          "hex_range": ["#FFA500", "#FF8C00", "#FF6347"],
+        "C.PUR": {
+          "label": "purple",
+          "description": "Purple color (premium, accent)",
+          "hex_range": ["#800080", "#9370DB", "#8A2BE2"],
           "frequency": "low"
         },
-        "C.YLW": {
-          "label": "yellow",
-          "description": "Yellow color (highlight, warning)",
-          "hex_range": ["#FFFF00", "#FFD700", "#FFA500"],
+        "C.ORG": {
+          "label": "orange",
+          "description": "Orange/yellow color (warning, accent)",
+          "hex_range": ["#FFA500", "#FF8C00", "#FF6347", "#FFFF00", "#FFD700"],
           "frequency": "low"
         }
       }
@@ -132,12 +157,6 @@
           "description": "Circular (border-radius >= 50%)",
           "css_pattern": "border-radius",
           "frequency": "medium"
-        },
-        "S.RCT": {
-          "label": "rectangular",
-          "description": "Rectangular (width != height)",
-          "css_pattern": "aspect-ratio",
-          "frequency": "high"
         }
       }
     },
@@ -187,17 +206,11 @@
           "keywords": ["link", "href", "navigate"],
           "frequency": "high"
         },
-        "A.TOG": {
-          "label": "toggle",
-          "description": "Toggles state (dropdown, modal)",
-          "keywords": ["toggle", "expand", "collapse", "dropdown"],
-          "frequency": "medium"
-        },
-        "A.SRC": {
-          "label": "search",
-          "description": "Triggers search action",
-          "keywords": ["search", "find", "query"],
-          "frequency": "medium"
+        "A.DIS": {
+          "label": "disabled",
+          "description": "Disabled/inactive state",
+          "css_pattern": "disabled, opacity < 0.5",
+          "frequency": "low"
         }
       }
     },
@@ -246,6 +259,20 @@
           "description": "In sidebar",
           "class_patterns": ["sidebar", "aside"],
           "frequency": "low"
+        },
+        "X.TBL": {
+          "label": "table",
+          "description": "In table/data grid",
+          "parent_tags": ["table", "tbody", "thead"],
+          "class_patterns": ["table", "grid", "datagrid"],
+          "frequency": "medium"
+        },
+        "X.LST": {
+          "label": "list",
+          "description": "In list (ul/ol)",
+          "parent_tags": ["ul", "ol"],
+          "class_patterns": ["list", "menu-list"],
+          "frequency": "high"
         }
       }
     },
@@ -318,24 +345,6 @@
           "description": "Accept-related text",
           "keywords": ["accept", "agree", "ok", "yes", "akzeptieren"],
           "frequency": "low"
-        },
-        "T.NAV": {
-          "label": "navigation",
-          "description": "Generic navigation link (context-inferred)",
-          "keywords": [],
-          "frequency": "high"
-        },
-        "T.HDR": {
-          "label": "header",
-          "description": "Generic header link (context-inferred)",
-          "keywords": [],
-          "frequency": "medium"
-        },
-        "T.FTR": {
-          "label": "footer",
-          "description": "Generic footer link (context-inferred)",
-          "keywords": [],
-          "frequency": "low"
         }
       }
     },
@@ -349,18 +358,6 @@
           "class_patterns": ["react", "jsx"],
           "frequency": "medium"
         },
-        "F.VUE": {
-          "label": "vue",
-          "description": "Vue component",
-          "class_patterns": ["vue", "v-"],
-          "frequency": "low"
-        },
-        "F.ANG": {
-          "label": "angular",
-          "description": "Angular component",
-          "class_patterns": ["ng-", "angular"],
-          "frequency": "low"
-        },
         "F.BTR": {
           "label": "bootstrap",
           "description": "Bootstrap component",
@@ -372,12 +369,6 @@
           "description": "Tailwind CSS",
           "class_patterns": ["flex", "items-center", "justify-center", "px-", "py-"],
           "frequency": "very-high"
-        },
-        "F.MUI": {
-          "label": "material-ui",
-          "description": "Material UI component",
-          "class_patterns": ["MuiButton", "Mui"],
-          "frequency": "low"
         }
       }
     }

@@ -80,6 +80,18 @@ export class CVLEncoder {
     const tag = sceneGraph.structure.tagName.toLowerCase();
     const tokens = this.vocabulary.categories.E.tokens;
 
+    // Input type detection
+    if (tag === 'input') {
+      const type = sceneGraph.structure.attributes?.type?.toLowerCase();
+      if (type === 'checkbox') return 'E.CHK';
+      if (type === 'radio') return 'E.RAD';
+      return 'E.INP'; // text, email, password, etc.
+    }
+
+    // Form elements
+    if (tag === 'select') return 'E.SEL';
+    if (tag === 'textarea') return 'E.TXA';
+
     // Direct tag mapping
     for (const [tokenCode, tokenDef] of Object.entries(tokens)) {
       if (tokenDef.tags?.includes(tag)) {
@@ -135,30 +147,6 @@ export class CVLEncoder {
       }
     }
 
-    // Context-aware fallback: Use container type when keywords fail
-    const containerType = sceneGraph.structure.containerType;
-    const tag = sceneGraph.structure.tagName.toLowerCase();
-
-    // Navigation context: links/buttons in nav containers
-    if (containerType === 'nav' && (tag === 'a' || tag === 'button')) {
-      return 'T.NAV';
-    }
-
-    // Header context: links/buttons in header containers
-    if (containerType === 'header' && (tag === 'a' || tag === 'button')) {
-      return 'T.HDR';
-    }
-
-    // Footer context: links in footer containers
-    if (containerType === 'footer' && tag === 'a') {
-      return 'T.FTR';
-    }
-
-    // Form context: buttons in form containers
-    if (containerType === 'form' && tag === 'button') {
-      return 'T.SUB';
-    }
-
     return null;
   }
 
@@ -180,20 +168,12 @@ export class CVLEncoder {
     const hex = this.rgbToHex(primaryColor);
     if (!hex) return null;
 
-    // Match to color token
-    const tokens = this.vocabulary.categories.C.tokens;
+    // Convert to HSL for perceptual color matching
+    const hsl = this.hexToHsl(hex);
+    if (!hsl) return null;
 
-    for (const [tokenCode, tokenDef] of Object.entries(tokens)) {
-      if (tokenDef.hex_range) {
-        // Simple color matching (can be improved with color distance)
-        const colorName = tokenDef.label.toLowerCase();
-        if (this.matchesColorRange(hex, colorName)) {
-          return tokenCode;
-        }
-      }
-    }
-
-    return null;
+    // Match to color token using HSL
+    return this.matchColorByHsl(hsl);
   }
 
   /**
@@ -203,22 +183,19 @@ export class CVLEncoder {
     const borderRadius = sceneGraph.geometry.borderRadius;
     const { width, height } = sceneGraph.geometry;
 
-    // Circular
-    if (borderRadius >= Math.min(width, height) / 2) {
+    // Circular: border-radius >= 50% of smallest dimension
+    const minDimension = Math.min(width, height);
+    if (borderRadius >= minDimension / 2) {
       return 'S.CIR';
     }
 
-    // Rounded
+    // Rounded: border-radius > 4px
     if (borderRadius > 4) {
       return 'S.RND';
     }
 
-    // Square
-    if (borderRadius <= 4) {
-      return 'S.SQR';
-    }
-
-    return null;
+    // Square: border-radius <= 4px
+    return 'S.SQR';
   }
 
   /**
@@ -240,6 +217,15 @@ export class CVLEncoder {
     const text = sceneGraph.content.text.toLowerCase();
     const tag = sceneGraph.structure.tagName.toLowerCase();
 
+    // Disabled state (check first)
+    const disabled = sceneGraph.structure.attributes?.disabled === true ||
+                     sceneGraph.structure.attributes?.disabled === 'true' ||
+                     sceneGraph.appearance.opacity < 0.5;
+    if (disabled) {
+      tokens.push('A.DIS');
+      return tokens; // Disabled elements don't have other actions
+    }
+
     // Clickable
     if (sceneGraph.behavior.clickable) {
       tokens.push('A.CLK');
@@ -255,16 +241,6 @@ export class CVLEncoder {
       tokens.push('A.NAV');
     }
 
-    // Toggle
-    if (text.includes('toggle') || text.includes('expand') || text.includes('dropdown')) {
-      tokens.push('A.TOG');
-    }
-
-    // Search
-    if (text.includes('search') || text.includes('find')) {
-      tokens.push('A.SRC');
-    }
-
     return tokens;
   }
 
@@ -272,135 +248,77 @@ export class CVLEncoder {
    * Encode context (X.*)
    */
   private encodeContext(sceneGraph: SceneGraph, context?: Context): string | null {
-    const classes = sceneGraph.structure.classes.join(' ').toLowerCase();
-    const parent = sceneGraph.structure.parent?.toLowerCase() || '';
-    const id = sceneGraph.structure.id?.toLowerCase() || '';
-    const role = sceneGraph.structure.role?.toLowerCase() || '';
-    const text = sceneGraph.content.text.toLowerCase();
-    const tag = sceneGraph.structure.tagName.toLowerCase();
-
-    // NEW: Use containerType from SceneGraphGenerator
+    // Use containerType from SceneGraphGenerator (most reliable)
     const containerType = sceneGraph.structure.containerType;
     if (containerType === 'footer') return 'X.FTR';
     if (containerType === 'header') return 'X.HDR';
     if (containerType === 'nav') return 'X.NAV';
     if (containerType === 'form') return 'X.FRM';
     if (containerType === 'modal' || containerType === 'dialog') return 'X.MOD';
+    if (containerType === 'table') return 'X.TBL';
 
-    // NEW: Check parentChain for semantic containers
+    // Check parentChain for semantic containers
     const parentChain = sceneGraph.structure.parentChain || [];
     if (parentChain.includes('footer')) return 'X.FTR';
     if (parentChain.includes('header')) return 'X.HDR';
     if (parentChain.includes('nav')) return 'X.NAV';
     if (parentChain.includes('form')) return 'X.FRM';
     if (parentChain.includes('dialog')) return 'X.MOD';
+    if (parentChain.includes('table') || parentChain.includes('tbody') || parentChain.includes('thead')) return 'X.TBL';
+    if (parentChain.includes('ul') || parentChain.includes('ol')) return 'X.LST';
 
-    // Fallback: Original detection logic
-    // Footer detection (multiple signals)
-    if (parent.includes('footer') ||
-        classes.includes('footer') ||
-        id.includes('footer') ||
-        context?.url?.includes('#footer')) {
+    // Fallback: class/id/role detection
+    const classes = sceneGraph.structure.classes.join(' ').toLowerCase();
+    const parent = sceneGraph.structure.parent?.toLowerCase() || '';
+    const id = sceneGraph.structure.id?.toLowerCase() || '';
+    const role = sceneGraph.structure.role?.toLowerCase() || '';
+
+    // Footer
+    if (parent.includes('footer') || classes.includes('footer') || id.includes('footer')) {
       return 'X.FTR';
     }
 
-    // Header detection
-    if (parent.includes('header') ||
-        classes.includes('header') ||
-        id.includes('header') ||
-        classes.includes('top') ||
-        classes.includes('masthead')) {
+    // Header
+    if (parent.includes('header') || classes.includes('header') || id.includes('header') ||
+        classes.includes('top') || classes.includes('masthead')) {
       return 'X.HDR';
     }
 
-    // Navigation detection
-    if (parent.includes('nav') ||
-        classes.includes('nav') ||
-        classes.includes('menu') ||
-        role === 'navigation') {
+    // Navigation
+    if (parent.includes('nav') || classes.includes('nav') || classes.includes('menu') || role === 'navigation') {
       return 'X.NAV';
     }
 
-    // Form detection
-    if (parent === 'form' ||
-        classes.includes('form')) {
+    // Form
+    if (parent === 'form' || classes.includes('form')) {
       return 'X.FRM';
     }
 
-    // Modal detection
-    if (classes.includes('modal') ||
-        classes.includes('dialog') ||
-        classes.includes('popup') ||
-        classes.includes('overlay') ||
-        role === 'dialog') {
+    // Modal
+    if (classes.includes('modal') || classes.includes('dialog') || classes.includes('popup') ||
+        classes.includes('overlay') || role === 'dialog') {
       return 'X.MOD';
     }
 
-    // Card detection
-    if (classes.includes('card') ||
-        classes.includes('panel') ||
-        classes.includes('box')) {
+    // Table
+    if (parent === 'table' || parent === 'tbody' || parent === 'thead' ||
+        classes.includes('table') || classes.includes('grid') || classes.includes('datagrid')) {
+      return 'X.TBL';
+    }
+
+    // List
+    if (parent === 'ul' || parent === 'ol' || classes.includes('list') || classes.includes('menu-list')) {
+      return 'X.LST';
+    }
+
+    // Card
+    if (classes.includes('card') || classes.includes('panel') || classes.includes('box')) {
       return 'X.CRD';
     }
 
-    // Sidebar detection
-    if (classes.includes('sidebar') ||
-        classes.includes('aside') ||
-        parent === 'aside') {
+    // Sidebar
+    if (classes.includes('sidebar') || classes.includes('aside') || parent === 'aside') {
       return 'X.SDB';
-    }
-
-    // NEW: Infer context from element purpose when parent structure is missing
-    // This helps with isolated elements in training data
-
-    // Form context: login/signup/register/submit buttons and inputs
-    if (tag === 'input' ||
-        text.includes('login') ||
-        text.includes('sign in') ||
-        text.includes('sign up') ||
-        text.includes('register') ||
-        text.includes('username') ||
-        text.includes('password') ||
-        text.includes('email') ||
-        id.includes('login') ||
-        id.includes('signup') ||
-        id.includes('register') ||
-        id.includes('form')) {
-      return 'X.FRM';
-    }
-
-    // Modal context: accept/close/dismiss/cookie consent
-    if (text.includes('accept') ||
-        text.includes('got it') ||
-        text.includes('agree') ||
-        text.includes('cookie') ||
-        text.includes('consent') ||
-        text.includes('dismiss') ||
-        classes.includes('cookie') ||
-        classes.includes('consent') ||
-        classes.includes('accept')) {
-      return 'X.MOD';
-    }
-
-    // Navigation context: menu items, navigation links
-    if (text.includes('menu') ||
-        text.includes('advertise') ||
-        text.includes('about') ||
-        text.includes('contact') ||
-        text.includes('help') ||
-        text.includes('support') ||
-        classes.includes('menu') ||
-        id.includes('menu')) {
-      return 'X.NAV';
-    }
-
-    // Header context: search, logo, brand
-    if (text.includes('search') ||
-        classes.includes('search') ||
-        classes.includes('logo') ||
-        classes.includes('brand') ||
-        id.includes('search')) {
-      return 'X.HDR';
     }
 
     return null;
@@ -415,22 +333,20 @@ export class CVLEncoder {
     const frameworkName = sceneGraph.framework.name.toLowerCase();
     const classes = sceneGraph.structure.classes.join(' ').toLowerCase();
 
-    const tokens = this.vocabulary.categories.F.tokens;
+    // React detection
+    if (frameworkName === 'react' || classes.includes('react') || classes.includes('jsx')) {
+      return 'F.RCT';
+    }
 
-    // Direct framework match
-    for (const [tokenCode, tokenDef] of Object.entries(tokens)) {
-      if (tokenDef.label === frameworkName) {
-        return tokenCode;
-      }
+    // Bootstrap detection
+    if (classes.includes('btn') || classes.includes('btn-primary') || classes.includes('btn-secondary')) {
+      return 'F.BTR';
+    }
 
-      // Class pattern match
-      if (tokenDef.class_patterns) {
-        for (const pattern of tokenDef.class_patterns) {
-          if (classes.includes(pattern.toLowerCase())) {
-            return tokenCode;
-          }
-        }
-      }
+    // Tailwind detection
+    if (classes.includes('flex') || classes.includes('items-center') || classes.includes('justify-center') ||
+        classes.match(/px-\d/) || classes.match(/py-\d/)) {
+      return 'F.TWD';
     }
 
     return null;
@@ -455,37 +371,6 @@ export class CVLEncoder {
   }
 
   /**
-   * Simple color range matching
-   */
-  private matchesColorRange(hex: string, colorName: string): boolean {
-    const rgb = this.hexToRgb(hex);
-    if (!rgb) return false;
-
-    const { r, g, b } = rgb;
-
-    switch (colorName) {
-      case 'blue':
-        return b > r && b > g;
-      case 'red':
-        return r > g && r > b;
-      case 'green':
-        return g > r && g > b;
-      case 'white':
-        return r > 200 && g > 200 && b > 200;
-      case 'black':
-        return r < 50 && g < 50 && b < 50;
-      case 'gray':
-        return Math.abs(r - g) < 30 && Math.abs(g - b) < 30 && r > 50 && r < 200;
-      case 'orange':
-        return r > 200 && g > 100 && g < 200 && b < 100;
-      case 'yellow':
-        return r > 200 && g > 200 && b < 100;
-      default:
-        return false;
-    }
-  }
-
-  /**
    * Convert hex to RGB
    */
   private hexToRgb(hex: string): { r: number; g: number; b: number } | null {
@@ -495,6 +380,72 @@ export class CVLEncoder {
       g: parseInt(result[2], 16),
       b: parseInt(result[3], 16)
     } : null;
+  }
+
+  /**
+   * Convert hex to HSL for perceptual color matching
+   */
+  private hexToHsl(hex: string): { h: number; s: number; l: number } | null {
+    const rgb = this.hexToRgb(hex);
+    if (!rgb) return null;
+
+    const r = rgb.r / 255;
+    const g = rgb.g / 255;
+    const b = rgb.b / 255;
+
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+    const l = (max + min) / 2;
+
+    if (max === min) {
+      return { h: 0, s: 0, l }; // Achromatic (gray)
+    }
+
+    const d = max - min;
+    const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+
+    let h = 0;
+    if (max === r) {
+      h = ((g - b) / d + (g < b ? 6 : 0)) / 6;
+    } else if (max === g) {
+      h = ((b - r) / d + 2) / 6;
+    } else {
+      h = ((r - g) / d + 4) / 6;
+    }
+
+    return { h: h * 360, s, l };
+  }
+
+  /**
+   * Match color using HSL (perceptual color space)
+   */
+  private matchColorByHsl(hsl: { h: number; s: number; l: number }): string | null {
+    const { h, s, l } = hsl;
+
+    // Achromatic colors (low saturation)
+    if (s < 0.1) {
+      if (l > 0.85) return 'C.WHT'; // White
+      if (l < 0.15) return 'C.BLK'; // Black
+      return 'C.GRY'; // Gray
+    }
+
+    // Chromatic colors (by hue)
+    // Red: 0-30, 330-360
+    if ((h >= 0 && h < 30) || h >= 330) return 'C.RED';
+
+    // Orange/Yellow: 30-60
+    if (h >= 30 && h < 60) return 'C.ORG';
+
+    // Green: 60-150
+    if (h >= 60 && h < 150) return 'C.GRN';
+
+    // Blue: 150-270
+    if (h >= 150 && h < 270) return 'C.BLU';
+
+    // Purple: 270-330
+    if (h >= 270 && h < 330) return 'C.PUR';
+
+    return null;
   }
 
   /**

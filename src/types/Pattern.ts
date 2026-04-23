@@ -38,6 +38,8 @@ export interface KnowledgeBaseStats {
   patternsBySource: { [source: string]: number };
   avgUsageCount: number;
   lastUpdated: number;
+  prefixTrieSize?: number;        // NEW: Size of CVL prefix trie
+  sceneGraphStorageSize?: number; // NEW: Separate SceneGraph storage size
 }
 
 export interface SearchOptions {

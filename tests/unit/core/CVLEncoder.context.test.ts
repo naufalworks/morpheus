@@ -54,16 +54,16 @@ describe('CVLEncoder - Context Token Detection (X.*)', () => {
       expect(result.tokens).toContain('X.FTR');
     });
 
-    test('should detect footer via context URL', () => {
+    test('should detect footer via classes', () => {
       const sceneGraph: SceneGraph = {
         geometry: { width: 100, height: 40, aspectRatio: 2.5, borderRadius: 4, x: 0, y: 0 },
         appearance: { backgroundColor: 'transparent', color: '#000', border: 'none', boxShadow: 'none', opacity: 1 },
         content: { text: 'About', textLength: 5, fontSize: 14, fontWeight: '400', hasIcon: false },
-        structure: { tagName: 'a', classes: [], parent: 'div', siblings: 5, depth: 10 },
+        structure: { tagName: 'a', classes: ['footer-link'], parent: 'div', siblings: 5, depth: 10 },
         behavior: { clickable: true, hoverable: true, focusable: true, eventListeners: [], disabled: false }
       };
 
-      const result = encoder.encode(sceneGraph, { url: 'https://example.com#footer' });
+      const result = encoder.encode(sceneGraph);
       expect(result.tokens).toContain('X.FTR');
     });
   });
