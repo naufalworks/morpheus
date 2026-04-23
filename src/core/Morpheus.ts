@@ -21,6 +21,7 @@ import { ConfidenceEstimator } from './ConfidenceEstimator';
 import { KnowledgeBase } from '../learning/KnowledgeBase';
 import { ContinuousLearner } from '../learning/ContinuousLearner';
 import { ClaudeTeacher } from '../learning/ClaudeTeacher';
+import { WorkerPool } from './WorkerPool';
 import type { SceneGraph, Context } from '../types/SceneGraph';
 import type { CVLSequence } from '../types/CVL';
 
@@ -36,6 +37,8 @@ export interface MorpheusOptions {
   enableContinuousLearning?: boolean;
   claudeApiEndpoint?: string;
   claudeApiKey?: string;
+  enableParallelBatch?: boolean; // NEW: Enable parallel batch processing
+  maxWorkers?: number; // NEW: Max worker threads for parallel processing
 }
 
 export interface ClassificationResult {
@@ -62,6 +65,8 @@ export class Morpheus {
   private continuousLearner?: ContinuousLearner;
   private confidenceThreshold: number;
   private enableContinuousLearning: boolean;
+  private workerPool?: WorkerPool; // NEW: Worker pool for parallel batch processing
+  private enableParallelBatch: boolean; // NEW: Flag to enable parallel processing
 
   constructor(options: MorpheusOptions = {}) {
     this.context = options.context; // NEW: Store ECAL context
@@ -71,6 +76,7 @@ export class Morpheus {
     this.confidenceEstimator = new ConfidenceEstimator();
     this.confidenceThreshold = options.confidenceThreshold || 0.85;
     this.enableContinuousLearning = options.enableContinuousLearning ?? true;
+    this.enableParallelBatch = options.enableParallelBatch ?? true; // NEW: Default enabled
 
     if (this.enableContinuousLearning) {
       const claudeTeacher = new ClaudeTeacher({
@@ -80,6 +86,20 @@ export class Morpheus {
         knowledgeBase: this.knowledgeBase,
         claudeTeacher: claudeTeacher,
         confidenceEstimator: this.confidenceEstimator
+      });
+    }
+
+    // NEW: Initialize worker pool for parallel batch processing
+    if (this.enableParallelBatch) {
+      this.workerPool = new WorkerPool({
+        maxWorkers: options.maxWorkers,
+        workerConfig: {
+          vocabularyPath: options.vocabularyPath,
+          knowledgeBasePath: options.knowledgeBasePath,
+          confidenceThreshold: this.confidenceThreshold,
+          enableContinuousLearning: this.enableContinuousLearning,
+          claudeApiEndpoint: options.claudeApiEndpoint
+        }
       });
     }
   }
@@ -192,13 +212,37 @@ export class Morpheus {
   /**
    * Classify multiple elements in batch
    *
-   * Processes elements sequentially with error handling. If an individual
-   * classification fails, it continues with remaining elements and includes
-   * error information in the result.
+   * NEW: Supports parallel processing with worker threads for batches > 10 elements
+   * Falls back to sequential processing for small batches or if parallel is disabled
    *
    * Supports both DOM elements and ElementReferences (ECAL)
    */
   async classifyBatch(
+    elementsOrRefs: (Element | ElementReference)[],
+    context?: Context
+  ): Promise<ClassificationResult[]> {
+    // Use parallel processing for large batches (> 10 elements)
+    if (this.enableParallelBatch && this.workerPool && elementsOrRefs.length > 10) {
+      try {
+        return await this.workerPool.execute(elementsOrRefs, context);
+      } catch (error) {
+        console.error('Morpheus: Parallel batch processing failed, falling back to sequential:', error);
+        // Fall through to sequential processing
+      }
+    }
+
+    // Sequential processing (original implementation)
+    return this.classifyBatchSequential(elementsOrRefs, context);
+  }
+
+  /**
+   * Sequential batch classification (original implementation)
+   *
+   * Processes elements sequentially with error handling. If an individual
+   * classification fails, it continues with remaining elements and includes
+   * error information in the result.
+   */
+  private async classifyBatchSequential(
     elementsOrRefs: (Element | ElementReference)[],
     context?: Context
   ): Promise<ClassificationResult[]> {
@@ -281,5 +325,14 @@ export class Morpheus {
    */
   async flush(): Promise<void> {
     await this.knowledgeBase.flush();
+  }
+
+  /**
+   * Cleanup resources (shutdown worker pool)
+   */
+  async cleanup(): Promise<void> {
+    if (this.workerPool) {
+      await this.workerPool.shutdown();
+    }
   }
 }
