@@ -1,0 +1,155 @@
+{
+  "bugs": {
+    "race_condition_continuous_learner_112": {
+      "file": "src/learning/ContinuousLearner.ts",
+      "line": 112,
+      "severity": "CRITICAL",
+      "description": "Race condition in pattern mutation - data corruption in concurrent scenarios",
+      "first_seen": "2026-04-23T07:10:35.929743",
+      "last_seen": "2026-04-23T07:11:08.058833",
+      "status": "open",
+      "fixed_date": null
+    },
+    "memory_leak_cvlencoder_200": {
+      "file": "src/core/CVLEncoder.ts",
+      "line": 200,
+      "severity": "HIGH",
+      "description": "Broken LRU cache - deletes oldest inserted, not least recently used",
+      "first_seen": "2026-04-23T07:11:08.059289",
+      "last_seen": "2026-04-23T07:11:08.059291",
+      "status": "open",
+      "fixed_date": null
+    },
+    "null_pointer_continuous_learner_160": {
+      "file": "src/learning/ContinuousLearner.ts",
+      "line": 160,
+      "severity": "HIGH",
+      "description": "Variable 'matches' may be undefined in catch block - crashes on KB lookup failures",
+      "first_seen": "2026-04-23T07:11:08.059369",
+      "last_seen": "2026-04-23T07:11:08.059371",
+      "status": "open",
+      "fixed_date": null
+    },
+    "regex_dos_cvlencoder_379": {
+      "file": "src/core/CVLEncoder.ts",
+      "line": 379,
+      "severity": "HIGH",
+      "description": "Unanchored regex on user-controlled strings - CPU exhaustion, DoS risk",
+      "first_seen": "2026-04-23T07:11:08.059436",
+      "last_seen": "2026-04-23T07:11:08.059438",
+      "status": "open",
+      "fixed_date": null
+    },
+    "disabled_detection_cvlencoder_251": {
+      "file": "src/core/CVLEncoder.ts",
+      "line": 251,
+      "severity": "HIGH",
+      "description": "Only checks attributes.disabled, ignores behavior.disabled - disabled elements classified as clickable",
+      "first_seen": "2026-04-23T07:11:08.059982",
+      "last_seen": "2026-04-23T07:11:08.059983",
+      "status": "open",
+      "fixed_date": null
+    },
+    "pattern_duplication_knowledgebase_362": {
+      "file": "src/learning/KnowledgeBase.ts",
+      "line": 362,
+      "severity": "HIGH",
+      "description": "Stores SceneGraph twice (separately and in pattern) - 2x memory usage",
+      "first_seen": "2026-04-23T07:11:08.060060",
+      "last_seen": "2026-04-23T07:11:08.060061",
+      "status": "open",
+      "fixed_date": null
+    },
+    "prefix_trie_leak_knowledgebase_573": {
+      "file": "src/learning/KnowledgeBase.ts",
+      "line": 573,
+      "severity": "HIGH",
+      "description": "clear() doesn't update prefix trie properly - memory leak, stale references",
+      "first_seen": "2026-04-23T07:11:08.060133",
+      "last_seen": "2026-04-23T07:11:08.060135",
+      "status": "open",
+      "fixed_date": null
+    },
+    "text_extraction_scenegraph_348": {
+      "file": "src/core/SceneGraphGenerator.ts",
+      "line": 348,
+      "severity": "MEDIUM",
+      "description": "Doesn't handle textarea, includes hidden text",
+      "first_seen": "2026-04-23T07:11:08.060214",
+      "last_seen": "2026-04-23T07:11:08.060215",
+      "status": "open",
+      "fixed_date": null
+    },
+    "confidence_overflow_estimator_70": {
+      "file": "src/core/ConfidenceEstimator.ts",
+      "line": 70,
+      "severity": "MEDIUM",
+      "description": "Multiple additive boosts can exceed 1.0",
+      "first_seen": "2026-04-23T07:11:08.060292",
+      "last_seen": "2026-04-23T07:11:08.060293",
+      "status": "open",
+      "fixed_date": null
+    },
+    "api_parsing_claudeteacher_276": {
+      "file": "src/learning/ClaudeTeacher.ts",
+      "line": 276,
+      "severity": "MEDIUM",
+      "description": "Naive markdown stripping fails on complex responses",
+      "first_seen": "2026-04-23T07:11:08.060376",
+      "last_seen": "2026-04-23T07:11:08.060377",
+      "status": "open",
+      "fixed_date": null
+    },
+    "streaming_incomplete_claudeteacher_254": {
+      "file": "src/learning/ClaudeTeacher.ts",
+      "line": 254,
+      "severity": "MEDIUM",
+      "description": "Silently skips invalid JSON lines",
+      "first_seen": "2026-04-23T07:11:08.060462",
+      "last_seen": "2026-04-23T07:11:08.060463",
+      "status": "open",
+      "fixed_date": null
+    },
+    "cache_invalidation_scenegraph_31": {
+      "file": "src/core/SceneGraphGenerator.ts",
+      "line": 31,
+      "severity": "MEDIUM",
+      "description": "Never invalidates cache after DOM mutations",
+      "first_seen": "2026-04-23T07:11:08.060591",
+      "last_seen": "2026-04-23T07:11:08.060592",
+      "status": "open",
+      "fixed_date": null
+    },
+    "division_by_zero_scenegraph_67": {
+      "file": "src/core/SceneGraphGenerator.ts",
+      "line": 67,
+      "severity": "MEDIUM",
+      "description": "Doesn't handle zero width with non-zero height",
+      "first_seen": "2026-04-23T07:11:08.060718",
+      "last_seen": "2026-04-23T07:11:08.060719",
+      "status": "open",
+      "fixed_date": null
+    },
+    "empty_cvl_tokens_continuous_learner_283": {
+      "file": "src/learning/ContinuousLearner.ts",
+      "line": 283,
+      "severity": "LOW",
+      "description": "Doesn't filter empty tokens after split",
+      "first_seen": "2026-04-23T07:11:08.060843",
+      "last_seen": "2026-04-23T07:11:08.060844",
+      "status": "open",
+      "fixed_date": null
+    },
+    "unbounded_trie_knowledgebase_220": {
+      "file": "src/learning/KnowledgeBase.ts",
+      "line": 220,
+      "severity": "LOW",
+      "description": "No size limit for prefix trie",
+      "first_seen": "2026-04-23T07:11:08.060968",
+      "last_seen": "2026-04-23T07:11:08.060969",
+      "status": "open",
+      "fixed_date": null
+    }
+  },
+  "last_updated": "2026-04-23T07:11:08.060970"
+}
