@@ -15,6 +15,7 @@ import { readFileSync, writeFileSync, existsSync } from 'fs';
 import { promises as fsPromises } from 'fs';
 import { join } from 'path';
 import { BloomFilter } from 'bloom-filters';
+import { LSHIndex } from './LSHIndex';
 import type { Pattern, PatternMatch, KnowledgeBaseStats, SearchOptions } from '../types/Pattern';
 import type { SceneGraph, Context } from '../types/SceneGraph';
 
@@ -27,6 +28,7 @@ export class KnowledgeBase {
   private cvlPrefixTrie: Map<string, Set<string>> = new Map(); // NEW: CVL prefix index
   private sceneGraphs: Map<string, SceneGraph> = new Map(); // NEW: Separate SceneGraph storage
   private bloomFilter: BloomFilter; // NEW: Bloom filter for fast negative lookups
+  private lshIndex: LSHIndex; // NEW: LSH index for fast fuzzy matching
   private storagePath: string;
   private persistTimer: NodeJS.Timeout | null = null;
   private persistPromise: Promise<void> = Promise.resolve();
@@ -36,6 +38,9 @@ export class KnowledgeBase {
 
     // Initialize Bloom filter: 1% false positive rate, 10K capacity
     this.bloomFilter = BloomFilter.create(10000, 0.01);
+
+    // Initialize LSH index: 128 permutations, 0.5 threshold
+    this.lshIndex = new LSHIndex({ numPerm: 128, threshold: 0.5 });
 
     this.load();
   }
@@ -64,26 +69,25 @@ export class KnowledgeBase {
    * ```
    */
   findMatches(cvl: string, context?: Context, options: SearchOptions = {}): PatternMatch[] {
-    // NEW: Fast negative check with Bloom filter (O(1), 10x faster)
-    const prefix = cvl.slice(0, 20);
-    if (!this.bloomFilter.has(prefix)) {
-      // Definitely no match - early exit
-      return [];
-    }
-
     const matches: PatternMatch[] = [];
 
     // 1. Exact CVL match (highest priority) - O(1) lookup
-    const exactMatches = this.cvlIndex.get(cvl) || [];
-    for (const pattern of exactMatches) {
-      if (this.shouldIncludePattern(pattern, options)) {
-        matches.push({
-          pattern,
-          similarity: 1.0,
-          distance: 0,
-          matchType: 'exact',
-          confidence: pattern.confidence
-        });
+    // Use Bloom filter for fast negative check on exact matches only
+    const prefix = cvl.slice(0, 20);
+    const bloomFilterSaysNoExactMatch = !this.bloomFilter.has(prefix);
+
+    if (!bloomFilterSaysNoExactMatch) {
+      const exactMatches = this.cvlIndex.get(cvl) || [];
+      for (const pattern of exactMatches) {
+        if (this.shouldIncludePattern(pattern, options)) {
+          matches.push({
+            pattern,
+            similarity: 1.0,
+            distance: 0,
+            matchType: 'exact',
+            confidence: pattern.confidence
+          });
+        }
       }
     }
 
@@ -146,18 +150,24 @@ export class KnowledgeBase {
   }
 
   /**
-   * Find fuzzy matches using CVL prefix trie for O(k) instead of O(n)
+   * Find fuzzy matches using LSH index for O(log n) instead of O(n)
    *
-   * Uses prefix trie to reduce candidate set from all patterns to only those
-   * with matching prefixes. Expected speedup: 10-50x (250ms → 5-25ms at 10K patterns)
+   * Uses LSH index to reduce candidate set from all patterns to only top-k
+   * similar patterns. Expected speedup: 50-100x at 10K patterns
    */
   private findFuzzyMatches(cvl: string, options: SearchOptions): PatternMatch[] {
     const matches: PatternMatch[] = [];
     const maxDistance = 3;
     const cvlTokens = cvl.split(' ').filter(t => t);
 
-    // Get candidate patterns using prefix trie (O(k) instead of O(n))
-    const candidateIds = this.getCandidatesFromPrefixTrie(cvlTokens, maxDistance);
+    // Use LSH index for fast candidate retrieval (O(log n))
+    const candidateIds = this.lshIndex.query(cvl, 20); // Get top 20 candidates
+
+    // Fallback to prefix trie if LSH returns no candidates
+    if (candidateIds.length === 0) {
+      const prefixCandidates = this.getCandidatesFromPrefixTrie(cvlTokens, maxDistance);
+      candidateIds.push(...Array.from(prefixCandidates).slice(0, 20));
+    }
 
     // Token count pre-filter: only check patterns within maxDistance token difference
     const minTokens = Math.max(0, cvlTokens.length - maxDistance);
@@ -404,7 +414,7 @@ export class KnowledgeBase {
   /**
    * Add pattern to knowledge base
    *
-   * Adds a pattern and updates all indices (CVL, domain, framework, label, prefix trie).
+   * Adds a pattern and updates all indices (CVL, domain, framework, label, prefix trie, LSH).
    * Does not trigger persistence - call persist() or persistDebounced() separately.
    *
    * @param pattern - Pattern to add
@@ -417,6 +427,9 @@ export class KnowledgeBase {
     // NEW: Add to Bloom filter
     const prefix = pattern.cvl.slice(0, 20);
     this.bloomFilter.add(prefix);
+
+    // NEW: Add to LSH index
+    this.lshIndex.insert(pattern.id, pattern.cvl);
   }
 
   /**
@@ -469,7 +482,7 @@ export class KnowledgeBase {
   }
 
   /**
-   * Rebuild all indices including prefix trie
+   * Rebuild all indices including prefix trie, Bloom filter, and LSH index
    */
   private rebuildIndices(): void {
     this.cvlIndex.clear();
@@ -481,6 +494,9 @@ export class KnowledgeBase {
     // NEW: Recreate Bloom filter (no clear() method available)
     this.bloomFilter = BloomFilter.create(10000, 0.01);
 
+    // NEW: Clear LSH index
+    this.lshIndex.clear();
+
     for (const pattern of this.patterns) {
       this.updateIndices(pattern);
       this.buildPrefixIndex(pattern); // NEW: Rebuild prefix index
@@ -488,6 +504,9 @@ export class KnowledgeBase {
       // NEW: Rebuild Bloom filter
       const prefix = pattern.cvl.slice(0, 20);
       this.bloomFilter.add(prefix);
+
+      // NEW: Rebuild LSH index
+      this.lshIndex.insert(pattern.id, pattern.cvl);
     }
   }
 
@@ -558,7 +577,9 @@ export class KnowledgeBase {
       avgUsageCount: this.patterns.length > 0 ? totalUsage / this.patterns.length : 0,
       lastUpdated: Date.now(),
       prefixTrieSize: this.cvlPrefixTrie.size, // Number of unique prefixes
-      sceneGraphStorageSize: this.sceneGraphs.size // Separate SceneGraph storage size
+      sceneGraphStorageSize: this.sceneGraphs.size, // Separate SceneGraph storage size
+      lshIndexSize: this.lshIndex.size(), // NEW: LSH index size
+      lshIndexStats: this.lshIndex.getStats() // NEW: LSH index statistics
     };
   }
 

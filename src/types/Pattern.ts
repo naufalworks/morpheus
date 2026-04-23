@@ -41,6 +41,12 @@ export interface KnowledgeBaseStats {
   lastUpdated: number;
   prefixTrieSize?: number;        // NEW: Size of CVL prefix trie
   sceneGraphStorageSize?: number; // NEW: Separate SceneGraph storage size
+  lshIndexSize?: number;          // NEW: LSH index size
+  lshIndexStats?: {               // NEW: LSH index statistics
+    size: number;
+    numPerm: number;
+    threshold: number;
+  };
 }
 
 export interface SearchOptions {

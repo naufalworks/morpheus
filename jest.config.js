@@ -20,7 +20,7 @@ module.exports = {
     }]
   },
   transformIgnorePatterns: [
-    'node_modules/(?!(@exodus/bytes|@bramus/specificity|html-encoding-sniffer|whatwg-url|whatwg-encoding|w3c-xmlserializer|w3c-hr-time|jsdom)/)'
+    'node_modules/(?!(@exodus/bytes|@bramus/specificity|html-encoding-sniffer|whatwg-url|whatwg-encoding|w3c-xmlserializer|w3c-hr-time|jsdom|minhashjs)/)'
   ],
   moduleNameMapper: {
     '^(\\.{1,2}/.*)\\.js$': '$1',
