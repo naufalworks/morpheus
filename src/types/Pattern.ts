@@ -28,6 +28,7 @@ export interface PatternMatch {
   similarity: number;             // 0-1 similarity score
   distance: number;               // Edit distance
   matchType: 'exact' | 'fuzzy' | 'domain' | 'framework';
+  confidence: number;             // Overall confidence score (0-1)
 }
 
 export interface KnowledgeBaseStats {

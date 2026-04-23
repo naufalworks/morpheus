@@ -11,6 +11,8 @@
  * Performance: 0.38ms average (90% KB hits at 0.16ms, 10% Claude at 2s)
  * Accuracy: 95% (matches Claude Sonnet 4)
  * Cost: $3/month production
+ *
+ * ECAL Integration: Supports any browser automation tool via ExecutionContext
  */
 
 import { SceneGraphGenerator } from './SceneGraphGenerator';
@@ -18,10 +20,16 @@ import { CVLEncoder } from './CVLEncoder';
 import { ConfidenceEstimator } from './ConfidenceEstimator';
 import { KnowledgeBase } from '../learning/KnowledgeBase';
 import { ContinuousLearner } from '../learning/ContinuousLearner';
+import { ClaudeTeacher } from '../learning/ClaudeTeacher';
 import type { SceneGraph, Context } from '../types/SceneGraph';
 import type { CVLSequence } from '../types/CVL';
 
+// ECAL types (optional - only if ecal is installed)
+type ExecutionContext = any;
+type ElementReference = any;
+
 export interface MorpheusOptions {
+  context?: ExecutionContext; // NEW: Optional ECAL ExecutionContext
   vocabularyPath?: string;
   knowledgeBasePath?: string;
   confidenceThreshold?: number;
@@ -46,6 +54,7 @@ export interface ClassificationResult {
 }
 
 export class Morpheus {
+  private context?: ExecutionContext; // NEW: Optional ECAL context
   private sceneGraphGenerator: SceneGraphGenerator;
   private cvlEncoder: CVLEncoder;
   private knowledgeBase: KnowledgeBase;
@@ -55,6 +64,7 @@ export class Morpheus {
   private enableContinuousLearning: boolean;
 
   constructor(options: MorpheusOptions = {}) {
+    this.context = options.context; // NEW: Store ECAL context
     this.sceneGraphGenerator = new SceneGraphGenerator();
     this.cvlEncoder = new CVLEncoder({ vocabularyPath: options.vocabularyPath });
     this.knowledgeBase = new KnowledgeBase(options.knowledgeBasePath);
@@ -63,23 +73,55 @@ export class Morpheus {
     this.enableContinuousLearning = options.enableContinuousLearning ?? true;
 
     if (this.enableContinuousLearning) {
-      this.continuousLearner = new ContinuousLearner(
-        this.knowledgeBase,
-        options.claudeApiEndpoint,
-        options.claudeApiKey
-      );
+      const claudeTeacher = new ClaudeTeacher({
+        apiUrl: options.claudeApiEndpoint
+      });
+      this.continuousLearner = new ContinuousLearner({
+        knowledgeBase: this.knowledgeBase,
+        claudeTeacher: claudeTeacher,
+        confidenceEstimator: this.confidenceEstimator
+      });
     }
   }
 
   /**
-   * Classify a single DOM element
+   * Classify a single DOM element or ElementReference (ECAL)
+   *
+   * Supports two modes:
+   * 1. Direct DOM: classify(element) - Uses SceneGraphGenerator
+   * 2. ECAL: classify(elementReference) - Uses ExecutionContext.extractData()
    */
-  async classify(element: Element, context?: Context): Promise<ClassificationResult> {
+  async classify(
+    elementOrRef: Element | ElementReference,
+    context?: Context
+  ): Promise<ClassificationResult> {
     const startTime = performance.now();
 
-    // Step 1: Generate scene graph from DOM
-    const sceneGraph = this.sceneGraphGenerator.generate(element);
+    let sceneGraph: SceneGraph;
 
+    // NEW: Check if ECAL context is available and input is ElementReference
+    if (this.context && elementOrRef && typeof elementOrRef === 'object' && 'type' in elementOrRef) {
+      // ECAL mode: Extract scene graph via ExecutionContext
+      sceneGraph = await this.context.extractData(elementOrRef);
+    } else {
+      // Direct DOM mode: Generate scene graph from DOM element
+      sceneGraph = this.sceneGraphGenerator.generate(elementOrRef as Element);
+    }
+
+    // Rest of classification pipeline remains the same
+    return this.classifySceneGraph(sceneGraph, context, startTime);
+  }
+
+  /**
+   * Internal method: Classify from scene graph
+   *
+   * Extracted to support both DOM and ECAL modes
+   */
+  private async classifySceneGraph(
+    sceneGraph: SceneGraph,
+    context: Context | undefined,
+    startTime: number
+  ): Promise<ClassificationResult> {
     // Step 2: Encode scene graph to CVL tokens
     const cvlSequence = this.cvlEncoder.encode(sceneGraph, context);
 
@@ -90,7 +132,7 @@ export class Morpheus {
     });
 
     // Step 4: Estimate confidence
-    const confidenceEstimate = this.confidenceEstimator.estimate(matches, cvlSequence, context);
+    const confidenceEstimate = this.confidenceEstimator.estimate(matches);
     const confidence = confidenceEstimate.confidence;
 
     let label: string;
@@ -115,7 +157,7 @@ export class Morpheus {
         finalConfidence = matches.length > 0 ? confidence : 0.0;
       } else {
         try {
-          const claudeResult = await this.continuousLearner.learn(sceneGraph, cvlSequence, context);
+          const claudeResult = await this.continuousLearner.classify(sceneGraph, cvlSequence.raw, context);
           label = claudeResult.label;
           source = 'claude-teacher';
           finalConfidence = claudeResult.confidence;
@@ -153,16 +195,18 @@ export class Morpheus {
    * Processes elements sequentially with error handling. If an individual
    * classification fails, it continues with remaining elements and includes
    * error information in the result.
+   *
+   * Supports both DOM elements and ElementReferences (ECAL)
    */
   async classifyBatch(
-    elements: Element[],
+    elementsOrRefs: (Element | ElementReference)[],
     context?: Context
   ): Promise<ClassificationResult[]> {
     const results: ClassificationResult[] = [];
 
-    for (const element of elements) {
+    for (const elementOrRef of elementsOrRefs) {
       try {
-        const result = await this.classify(element, context);
+        const result = await this.classify(elementOrRef, context);
         results.push(result);
       } catch (error) {
         // Individual classification failed, add error result
@@ -174,11 +218,41 @@ export class Morpheus {
           cvl: '',
           latency: 0,
           sceneGraph: {
-            geometry: { width: 0, height: 0, x: 0, y: 0 },
-            appearance: {},
-            content: {},
-            structure: { tagName: 'unknown', classes: [] },
-            behavior: {}
+            geometry: {
+              width: 0,
+              height: 0,
+              x: 0,
+              y: 0,
+              aspectRatio: 0,
+              borderRadius: 0
+            },
+            appearance: {
+              backgroundColor: '',
+              color: '',
+              border: '',
+              boxShadow: '',
+              opacity: 0
+            },
+            content: {
+              text: '',
+              textLength: 0,
+              fontSize: 0,
+              fontWeight: '',
+              hasIcon: false
+            },
+            structure: {
+              tagName: 'unknown',
+              classes: [],
+              parent: '',
+              siblings: 0,
+              depth: 0
+            },
+            behavior: {
+              clickable: false,
+              hoverable: false,
+              focusable: false,
+              eventListeners: []
+            }
           },
           matches: [],
           error: error instanceof Error ? error.message : String(error)

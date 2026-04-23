@@ -68,7 +68,8 @@ export class KnowledgeBase {
           pattern,
           similarity: 1.0,
           distance: 0,
-          matchType: 'exact'
+          matchType: 'exact',
+          confidence: pattern.confidence
         });
       }
     }
@@ -96,7 +97,8 @@ export class KnowledgeBase {
               pattern,
               similarity: 1 - (distance / Math.max(cvlTokens.length, patternTokens.length)),
               distance,
-              matchType: 'domain'
+              matchType: 'domain',
+              confidence: pattern.confidence * 0.9 // Slightly lower confidence for domain matches
             });
           }
         }
@@ -116,7 +118,8 @@ export class KnowledgeBase {
               pattern,
               similarity: 1 - (distance / Math.max(cvlTokens.length, patternTokens.length)),
               distance,
-              matchType: 'framework'
+              matchType: 'framework',
+              confidence: pattern.confidence * 0.9 // Slightly lower confidence for framework matches
             });
           }
         }
@@ -165,7 +168,8 @@ export class KnowledgeBase {
           pattern,
           similarity,
           distance,
-          matchType: 'fuzzy'
+          matchType: 'fuzzy',
+          confidence: pattern.confidence * similarity // Scale confidence by similarity
         });
 
         // Early exit: if we have enough high-quality matches, stop searching
