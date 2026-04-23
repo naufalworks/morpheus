@@ -11,7 +11,7 @@
     "test:coverage": "jest --coverage",
     "test:unit": "jest tests/unit/",
     "test:integration": "jest tests/integration/",
-    "test:real-world": "ts-node tests/integration/test-real-world.ts",
+    "test:real-world": "ts-node tests/real-world/run.ts",
     "dev": "ts-node src/index.ts",
     "format": "prettier --write \"src/**/*.ts\" \"tests/**/*.ts\" \"scripts/**/*.ts\"",
     "format:check": "prettier --check \"src/**/*.ts\" \"tests/**/*.ts\" \"scripts/**/*.ts\"",
@@ -38,6 +38,7 @@
   "license": "MIT",
   "devDependencies": {
     "@babel/preset-env": "^7.29.2",
+    "@playwright/test": "^1.59.1",
     "@types/jest": "^30.0.0",
     "@types/jsdom": "^28.0.1",
     "@types/node": "^20.19.39",

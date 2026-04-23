@@ -199,7 +199,9 @@ export class CVLEncoder {
     // LRU eviction: remove oldest entry if cache is full
     if (this.colorCache.size >= this.COLOR_CACHE_MAX_SIZE) {
       const firstKey = this.colorCache.keys().next().value;
-      this.colorCache.delete(firstKey);
+      if (firstKey !== undefined) {
+        this.colorCache.delete(firstKey);
+      }
     }
     this.colorCache.set(color, token);
   }
@@ -247,7 +249,8 @@ export class CVLEncoder {
 
     // Disabled state (check first)
     const disabled = sceneGraph.structure.attributes?.disabled === true ||
-                     sceneGraph.structure.attributes?.disabled === 'true' ||
+                     (typeof sceneGraph.structure.attributes?.disabled === 'string' &&
+                      sceneGraph.structure.attributes?.disabled === 'true') ||
                      sceneGraph.appearance.opacity < 0.5;
     if (disabled) {
       tokens.push('A.DIS');

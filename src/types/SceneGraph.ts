@@ -55,6 +55,12 @@ export interface Structure {
     vertical?: string;
     zIndex?: number;
   };
+  attributes?: {
+    type?: string;
+    disabled?: boolean;
+    href?: string;
+    [key: string]: any;
+  };
 }
 
 export interface Behavior {
