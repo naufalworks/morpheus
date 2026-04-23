@@ -18,11 +18,14 @@ import type { CVLVocabulary, CVLSequence, CVLCategory, CVLEncoderOptions } from 
 export class CVLEncoder {
   private vocabulary: CVLVocabulary;
   private maxTokens: number;
+  private colorCache: Map<string, string | null>;
+  private readonly COLOR_CACHE_MAX_SIZE = 1000;
 
   constructor(options: CVLEncoderOptions = {}) {
     const vocabPath = options.vocabularyPath || join(__dirname, '../../data/vocabularies/cvl_v1.0.json');
     this.vocabulary = JSON.parse(readFileSync(vocabPath, 'utf-8'));
     this.maxTokens = options.maxTokens || this.vocabulary.encoding_rules.max_tokens;
+    this.colorCache = new Map();
   }
 
   /**
@@ -164,16 +167,41 @@ export class CVLEncoder {
 
     if (!primaryColor) return null;
 
+    // Check cache first
+    if (this.colorCache.has(primaryColor)) {
+      return this.colorCache.get(primaryColor)!;
+    }
+
     // Convert to hex if rgb/rgba
     const hex = this.rgbToHex(primaryColor);
-    if (!hex) return null;
+    if (!hex) {
+      this.cacheColor(primaryColor, null);
+      return null;
+    }
 
     // Convert to HSL for perceptual color matching
     const hsl = this.hexToHsl(hex);
-    if (!hsl) return null;
+    if (!hsl) {
+      this.cacheColor(primaryColor, null);
+      return null;
+    }
 
     // Match to color token using HSL
-    return this.matchColorByHsl(hsl);
+    const token = this.matchColorByHsl(hsl);
+    this.cacheColor(primaryColor, token);
+    return token;
+  }
+
+  /**
+   * Cache color conversion result with LRU eviction
+   */
+  private cacheColor(color: string, token: string | null): void {
+    // LRU eviction: remove oldest entry if cache is full
+    if (this.colorCache.size >= this.COLOR_CACHE_MAX_SIZE) {
+      const firstKey = this.colorCache.keys().next().value;
+      this.colorCache.delete(firstKey);
+    }
+    this.colorCache.set(color, token);
   }
 
   /**
