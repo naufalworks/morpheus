@@ -378,7 +378,7 @@
       "primary_tokens": ["T.MNU", "X.NAV", "A.NAV"],
       "common_patterns": [
         "E.LNK T.MNU X.NAV A.NAV",
-        "E.BTN T.MNU X.NAV A.TOG",
+        "E.BTN T.MNU X.NAV A.CLK",
         "E.LNK X.NAV A.NAV"
       ]
     },
@@ -399,11 +399,11 @@
       ]
     },
     "search": {
-      "primary_tokens": ["T.SRC", "E.INP", "A.SRC"],
+      "primary_tokens": ["T.SRC", "E.INP", "A.CLK"],
       "common_patterns": [
-        "E.INP T.SRC X.HDR A.SRC",
-        "E.BTN T.SRC A.SRC",
-        "E.FRM T.SRC A.SRC"
+        "E.INP T.SRC X.HDR A.CLK",
+        "E.BTN T.SRC A.CLK",
+        "E.FRM T.SRC A.CLK"
       ]
     },
     "submit": {
