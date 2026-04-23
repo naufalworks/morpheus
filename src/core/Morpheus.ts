@@ -42,6 +42,7 @@ export interface ClassificationResult {
     similarity: number;
     confidence: number;
   }>;
+  error?: string; // Error message if classification failed
 }
 
 export class Morpheus {
@@ -89,7 +90,8 @@ export class Morpheus {
     });
 
     // Step 4: Estimate confidence
-    const confidence = this.confidenceEstimator.estimate(matches, cvlSequence, context);
+    const confidenceEstimate = this.confidenceEstimator.estimate(matches, cvlSequence, context);
+    const confidence = confidenceEstimate.confidence;
 
     let label: string;
     let source: 'knowledge-base' | 'claude-teacher';
@@ -100,7 +102,7 @@ export class Morpheus {
       // High confidence: use knowledge base
       label = matches[0].pattern.label;
       source = 'knowledge-base';
-      finalConfidence = matches[0].confidence;
+      finalConfidence = confidence;
 
       // Increment usage count
       this.knowledgeBase.incrementUsage(matches[0].pattern.id);
@@ -110,12 +112,21 @@ export class Morpheus {
         // Fallback: use best match or unknown
         label = matches.length > 0 ? matches[0].pattern.label : 'unknown';
         source = 'knowledge-base';
-        finalConfidence = matches.length > 0 ? matches[0].confidence : 0.0;
+        finalConfidence = matches.length > 0 ? confidence : 0.0;
       } else {
-        const claudeResult = await this.continuousLearner.learn(sceneGraph, cvlSequence, context);
-        label = claudeResult.label;
-        source = 'claude-teacher';
-        finalConfidence = claudeResult.confidence;
+        try {
+          const claudeResult = await this.continuousLearner.learn(sceneGraph, cvlSequence, context);
+          label = claudeResult.label;
+          source = 'claude-teacher';
+          finalConfidence = claudeResult.confidence;
+        } catch (error) {
+          // ContinuousLearner failed (no KB fallback available)
+          // Use best match or unknown as last resort
+          console.error('Morpheus: ContinuousLearner failed, using fallback:', error);
+          label = matches.length > 0 ? matches[0].pattern.label : 'unknown';
+          source = 'knowledge-base';
+          finalConfidence = matches.length > 0 ? matches[0].similarity * 0.3 : 0.0; // Very low confidence
+        }
       }
     }
 
@@ -138,6 +149,10 @@ export class Morpheus {
 
   /**
    * Classify multiple elements in batch
+   *
+   * Processes elements sequentially with error handling. If an individual
+   * classification fails, it continues with remaining elements and includes
+   * error information in the result.
    */
   async classifyBatch(
     elements: Element[],
@@ -146,8 +161,29 @@ export class Morpheus {
     const results: ClassificationResult[] = [];
 
     for (const element of elements) {
-      const result = await this.classify(element, context);
-      results.push(result);
+      try {
+        const result = await this.classify(element, context);
+        results.push(result);
+      } catch (error) {
+        // Individual classification failed, add error result
+        console.error('Morpheus: Batch classification failed for element:', error);
+        results.push({
+          label: 'error',
+          confidence: 0.0,
+          source: 'knowledge-base',
+          cvl: '',
+          latency: 0,
+          sceneGraph: {
+            geometry: { width: 0, height: 0, x: 0, y: 0 },
+            appearance: {},
+            content: {},
+            structure: { tagName: 'unknown', classes: [] },
+            behavior: {}
+          },
+          matches: [],
+          error: error instanceof Error ? error.message : String(error)
+        });
+      }
     }
 
     return results;
